@@ -183,6 +183,9 @@ def calibrar(zona="tienda", espera=True):
     root = tk.Tk()
     root.attributes("-fullscreen", True)
     root.attributes("-topmost", True)
+    root.lift()
+    root.focus_force()
+    root.after(150, lambda: (root.lift(), root.focus_force()))  # por si la ventanita "siempre visible" quedó arriba
     cv = tk.Canvas(root, cursor="crosshair", highlightthickness=0)
     cv.pack(fill="both", expand=True)
     oscura = ImageEnhance.Brightness(img).enhance(0.55)
@@ -238,6 +241,23 @@ class Api:
         self._cal = None  # calibrador ya abierto (proceso aparte, esperando): así calibrar abre al toque
         self._cal_lock = threading.Lock()
 
+    def _poner_arriba(self, v):
+        """"Siempre visible" sí/no SIN esperar a la ventana. `window.on_top = x` desde otro hilo cambia TopMost
+        directo y Windows le manda un mensaje al hilo de la ventana y espera: si ese hilo estaba esperando a Python,
+        se trababan los dos ("TFTeardopolis no responde" al tocar Calibrar tienda, PC del amigo 7/12)."""
+        try:
+            from webview.platforms.winforms import BrowserView
+            from System import Func, Type
+            i = BrowserView.instances.get(self._window.uid)
+            if i:
+                def _set():
+                    i.TopMost = v
+                i.BeginInvoke(Func[Type](_set))
+                return
+        except Exception:
+            pass
+        self._window.on_top = v
+
     def _calibrador(self):
         """Abre (o devuelve) el proceso calibrador: carga tkinter y la captura de antes y queda esperando una zona.
         Abrir el .exe de nuevo en cada calibración tardaba varios segundos."""
@@ -271,7 +291,7 @@ class Api:
         self._calibrando, self._pausado = True, True
         try:
             if self._arriba and self._window:  # que la ventana "siempre visible" no tape la pantalla de calibrar
-                self._window.on_top = False
+                self._poner_arriba(False)
             ok = False
             try:
                 ok = self._calibrar_rapido(zona)
@@ -287,7 +307,7 @@ class Api:
             self._calibrando, self._pausado = False, False
             try:
                 if self._arriba and self._window:
-                    self._window.on_top = True
+                    self._poner_arriba(True)
             except Exception:
                 pass
         return leer_config().get(zona) is not None
@@ -298,7 +318,7 @@ class Api:
 
     def fijar_arriba(self):
         self._arriba = not self._arriba
-        self._window.on_top = self._arriba
+        self._poner_arriba(self._arriba)
         return self._arriba
 
     def pausar(self):
