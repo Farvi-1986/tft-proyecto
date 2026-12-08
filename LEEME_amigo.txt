@@ -1,0 +1,22 @@
+TFTeardopolis - ayudante de comps para TFT (gratis, no toca el juego)
+=====================================================================
+
+1. Descomprimí el zip en una carpeta (por ejemplo Documentos\TFTeardopolis).
+   No lo abras desde adentro del zip.
+2. Abrí TFTeardopolis.exe.
+   Si Windows dice "Windows protegió su PC": tocá "Más información" -> "Ejecutar de todas formas"
+   (sale porque el programa no está firmado, es casero).
+3. Poné el TFT en MODO VENTANA (no sin bordes) y con el cliente en español.
+4. La primera vez hay que calibrar (una sola vez):
+   Ajustes -> Calibrar tienda: con una partida abierta, marcá con el mouse un rectángulo
+   sobre las 5 cartas de la tienda.
+   Ajustes -> Calibrar sinergias: marcá el panel de sinergias de la izquierda.
+   Ajustes -> Calibrar tablero (opcional): marcá las 4 filas de hexágonos de tu tablero.
+   Esc cancela. Si después movés o agrandás la ventana del juego, las zonas lo siguen solas.
+
+Cómo funciona: mira la pantalla (como una captura), lee la tienda y las sinergias y te muestra
+qué comps te convienen, qué te falta y qué ítems armar. No lee la memoria del juego ni hace
+clics por vos.
+
+Si algo falla: mandá el archivo registro\errores.txt (en esta misma carpeta).
+Necesita Windows 10 u 11 (con Microsoft Edge WebView2, que ya viene en casi todas las PC).

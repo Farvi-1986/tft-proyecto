@@ -1,0 +1,13 @@
+# entorno y compilación
+.venv/
+__pycache__/
+build/
+dist/
+# cosas personales de cada uno (calibración, partidas, capturas)
+config.json
+calibracion*.png
+registro/
+data/ultimo_intento.json
+respaldo/
+.claude/
+_armar_tmp.bat

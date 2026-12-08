@@ -1,0 +1,15 @@
+{
+ "trad": {
+  "Hitmaker": "Hitazos",
+  "Choreographer": "Coreografia",
+  "Manager": "Representante",
+  "Goth": "Gótico",
+  "Beat Master": "Maestro del Ritmo",
+  "Record Mogul": "Magnate Discográfico"
+ },
+ "pend": {
+  "Guardaespaldas|Guarda": 1,
+  "Melodic Heart|Corazón Me": 1,
+  "Indie|Estrella emergente": 1
+ }
+}
