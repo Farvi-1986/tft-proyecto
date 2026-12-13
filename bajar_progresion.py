@@ -10,11 +10,11 @@ id nuevo (abrir la página, tocar una comp y mirar el POST en las herramientas d
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-URL = "https://op.gg/es/tft/tier-list"
+URL = "https://op.gg/es/tft/challenger-picks"  # 12/12: antes /tier-list (ahora redirige acá)
 ACCION = "705512845752d981b8615faffd84575bd437eb168c"  # next-action del 7/12/2026
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 ARBOL = urllib.parse.quote(json.dumps(["", {"children": [["lang", "es", "d", None], {"children": ["tft", {"children": [
-    "tier-list", {"children": ["__PAGE__", {}, None, None, 0]}, None, None, 0]}, None, None, 0]}, None, None, 0]}, None, None, 16],
+    "challenger-picks", {"children": ["__PAGE__", {}, None, None, 0]}, None, None, 0]}, None, None, 0]}, None, None, 0]}, None, None, 16],
     separators=(",", ":")))
 
 

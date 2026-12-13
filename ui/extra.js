@@ -27,7 +27,34 @@ window.EXTRA = {
     EmBodyguard: ["Bodyguard Emblem", "Emblema de Guardaespaldas"], EmFrontman: ["Frontman Emblem", "Emblema de Vocalista"], EmHitmaker: ["Hitmaker Emblem", "Emblema de Hitmaker"],
     EmProdigy: ["Prodigy Emblem", "Emblema de Prodigio"], EmRenegade: ["Renegade Emblem", "Emblema de Renegado"], EmSlayer: ["Slayer Emblem", "Emblema de Fulminador"],
     EmSwiftstriker: ["Swiftstriker Emblem", "Emblema de Atacante Veloz"],
+    // emblemas que no salen de Espátula/Sartén (aumentos, botín): clave de Riot, ícono de Data Dragon (12/12)
+    Jazz19_Emblem: ["Jazz Emblem", "Emblema de Jazz"], Juggernaut19_Emblem: ["Juggernaut Emblem", "Emblema de Coloso"],
+    TrueDamage19_Emblem: ["True Damage Emblem", "Emblema de True Damage"], Choreographer19_Emblem: ["Choreographer Emblem", "Emblema de Coreografía"],
+    Manager19_Emblem: ["Manager Emblem", "Emblema de Mánager"],
     TactCape: ["Tactician's Cape", "Capa del Estratega"], TactCrown: ["Tactician's Crown", "Corona del Estratega"], TactShield: ["Tactician's Shield", "Escudo del Estratega"],
+    // OP.GG nombra así los del estratega en las stats
+    TacticiansCape: ["Tactician's Cape", "Capa del Estratega"], TacticiansCrown: ["Tactician's Crown", "Corona del Estratega"], TacticiansShield: ["Tactician's Shield", "Escudo del Estratega"],
+    // ítems únicos del Set 19 (12/12/2026, OP.GG item stats 19.1c + Data Dragon 16.24.1): artefactos (yunque de artefacto / Ornn),
+    // de apoyo y los pergaminos de Heavenscale
+    Heavenscale19_HeavenlyPrayer: ["Scroll of Heavenly Prayer", "Pergamino de Plegaria Celestial"],
+    Heavenscale19_DangerousItem: ["Scroll of The Beast", "Pergamino de la Bestia"], Artifact_BlightingJewel: ["Blighting Jewel", "Joya Maldita"],
+    Artifact_GoldCollector: ["Gold Collector", "Coleccionista de Oro"], Artifact_GamblersBlade: ["Gambler's Blade", "Espada del Apostador"],
+    Artifact_LichBane: ["Lich Bane", "Maldición del Liche"], Artifact_LightshieldCrest: ["Lightshield Crest", "Cresta de Escudo de Luz"],
+    Artifact_TitanicHydra: ["Titanic Hydra", "Hidra Titánica"], Artifact_ZhonyasParadox: ["Zhonya's Paradox", "Paradoja de Zhonya"],
+    Artifact_WitsEnd: ["Wit's End", "Al Filo de la Cordura"], Artifact_StatikkShiv: ["Statikk Shiv", "Navaja de Statikk"],
+    Artifact_EternalPact: ["Eternal Pact", "Pacto Eterno"], Artifact_TheIndomitable: ["The Indomitable", "El Indomable"],
+    Artifact_InfinityForce: ["Infinity Force", "Fuerza del Infinito"], Artifact_NavoriFlickerblade: ["Flickerblades", "Cuchillas Raudas"],
+    Artifact_HellfireHatchet: ["Hellfire Hatchet", "Hacha de Fuego Infernal"], Artifact_Dawncore: ["Dawncore", "Esfera del Amanecer"],
+    Artifact_TalismanOfAscension: ["Talisman of Ascension", "Talismán de Ascensión"], Artifact_AegisOfDawn: ["Aegis of Dawn", "Égida del Amanecer"],
+    Artifact_MogulsMail: ["Mogul's Mail", "Cota del Magnate"], Artifact_Hullcrusher: ["Hullcrusher", "Rompecascos"], Artifact_Mittens: ["Mittens", "Mitones"],
+    Artifact_HorizonFocus: ["Horizon Focus", "Enfoque al Horizonte"], Artifact_Fishbones: ["Fishbones", "Carapescado"], Artifact_Manazane: ["Manazane", "Manazane"],
+    Artifact_DeathsDefiance: ["Death's Defiance", "Desafío a la Muerte"], Artifact_AegisOfDusk: ["Aegis of Dusk", "Égida del Ocaso"],
+    Artifact_VoidGauntlet: ["Void Gauntlet", "Guantelete del Vacío"], Artifact_CappaJuice: ["Cappa Juice", "Juguito de Gorrito"],
+    Artifact_LudensTempest: ["Luden's Tempest", "Tempestad de Luden"], Artifact_SeekersArmguard: ["Seeker's Armguard", "Guardabrazo del Buscador"],
+    Artifact_SilvermereDawn: ["Silvermere Dawn", "Amanecer Plateado"], ChaliceOfPower: ["Chalice of Power", "Cáliz de Poder"],
+    ZZRotPortal: ["Zz'Rot Portal", "Portal Zz'Rot"], ZekesHerald: ["Zeke's Herald", "Heraldo de Zeke"],
+    Artifact_RapidFireCannon: ["Rapid Firecannon", "Cañón de Fuego Rápido"], Artifact_ForbiddenIdol: ["Forbidden Idol", "Ídolo Prohibido"],
+    RanduinsOmen: ["Randuin's Omen", "Presagio de Randuin"],
   },
   // recetas estándar: objeto -> [componente, componente]
   receta: {
@@ -47,8 +74,13 @@ window.EXTRA = {
   // emblema -> sinergia que da (nombre en inglés; la app la busca también por su nombre en español)
   emblema: { EmBeachPop: "Beach Pop", EmClassical: "Classical", EmHeartsteel: "Heartsteel", EmIllbeats: "Illbeats", EmIonicSpark: "Ionic Spark",
     EmKDA: "K/DA", EmPentakill: "Pentakill", EmRock: "Rock", EmArcanist: "Arcanist", EmBodyguard: "Bodyguard", EmFrontman: "Frontman",
-    EmHitmaker: "Hitmaker", EmProdigy: "Prodigy", EmRenegade: "Renegade", EmSlayer: "Slayer", EmSwiftstriker: "Swiftstriker" },
+    EmHitmaker: "Hitmaker", EmProdigy: "Prodigy", EmRenegade: "Renegade", EmSlayer: "Slayer", EmSwiftstriker: "Swiftstriker",
+    Jazz19_Emblem: "Jazz", Juggernaut19_Emblem: "Juggernaut", TrueDamage19_Emblem: "True Damage", Choreographer19_Emblem: "Choreographer", Manager19_Emblem: "Manager" },
   estratega: ["TactCape", "TactCrown", "TactShield"],
+  // quiénes los llevan más seguido (OP.GG item stats 19.1c, "Most common holders")
+  unicoUsan: {"Heavenscale19_HeavenlyPrayer": ["Lee Sin", "Janna", "Xayah"], "Heavenscale19_DangerousItem": ["Lee Sin", "Janna", "Xayah"], "Artifact_BlightingJewel": ["Seraphine", "Mel", "Ahri"], "Artifact_GoldCollector": ["Jhin", "Vayne", "Jinx"], "Artifact_GamblersBlade": ["Vayne", "Kayle", "Ziggs"], "Artifact_LichBane": ["Jax", "Ziggs", "Evelynn"], "Artifact_LightshieldCrest": ["Yorick", "Zac", "Leona"], "Artifact_TitanicHydra": ["Graves", "Kai'Sa", "Briar"], "Artifact_ZhonyasParadox": ["Vladimir", "Locke", "Evelynn"], "Artifact_WitsEnd": ["Jax", "Kayle", "Graves"], "Artifact_StatikkShiv": ["Kayle", "Ziggs", "Vayne"], "Artifact_EternalPact": ["Seraphine", "Ahri", "Mel"], "Artifact_TheIndomitable": ["Thresh", "Yorick", "Zac"], "Artifact_InfinityForce": ["Graves", "Jax", "Viego"], "Artifact_NavoriFlickerblade": ["Vayne", "Kayle", "Jinx"], "Artifact_HellfireHatchet": ["Graves", "Jax", "Briar"], "Artifact_Dawncore": ["Ahri", "Jax", "Seraphine"], "Artifact_TalismanOfAscension": ["Jax", "Thresh", "Swain"], "Artifact_AegisOfDawn": ["Thresh", "Yorick", "Zac"], "Artifact_MogulsMail": ["Yorick", "Zac", "Thresh"], "Artifact_Hullcrusher": ["Thresh", "Yorick", "Amumu"], "Artifact_Mittens": ["Graves", "Jax", "Vayne"], "Artifact_HorizonFocus": ["Alistar", "Amumu", "K'Sante"], "Artifact_Fishbones": ["Jhin", "Jinx", "Vayne"], "Artifact_Manazane": ["Ahri", "Seraphine", "Mel"], "Artifact_DeathsDefiance": ["Graves", "Jax", "Yone"], "Artifact_AegisOfDusk": ["Yorick", "Thresh", "Leona"], "Artifact_VoidGauntlet": ["Thresh", "Yorick", "Kobuko"], "Artifact_CappaJuice": ["Kayle", "Jhin", "Vayne"], "Artifact_LudensTempest": ["Ahri", "Seraphine", "Mel"], "Artifact_SeekersArmguard": ["Jax", "Vladimir", "Evelynn"], "Artifact_SilvermereDawn": ["Senna", "Graves", "Qiyana"], "ChaliceOfPower": ["Lulu", "Seraphine", "Malzahar"], "ZZRotPortal": ["Swain", "K'Sante", "Galio"], "ZekesHerald": ["Gnar", "Lulu", "Bardo"], "Artifact_RapidFireCannon": ["Mordekaiser", "Jax", "Vayne"], "Artifact_ForbiddenIdol": ["Leona", "Shyvana", "Annie"], "RanduinsOmen": ["Swain", "K'Sante", "Leona"]},
+  // ítems únicos: no se arman con componentes (salen de yunques / aumentos)
+  unico: { Heavenscale19_HeavenlyPrayer: "pergamino", Heavenscale19_DangerousItem: "pergamino", Artifact_BlightingJewel: "artefacto", Artifact_GoldCollector: "artefacto", Artifact_GamblersBlade: "artefacto", Artifact_LichBane: "artefacto", Artifact_LightshieldCrest: "artefacto", Artifact_TitanicHydra: "artefacto", Artifact_ZhonyasParadox: "artefacto", Artifact_WitsEnd: "artefacto", Artifact_StatikkShiv: "artefacto", Artifact_EternalPact: "artefacto", Artifact_TheIndomitable: "artefacto", Artifact_InfinityForce: "artefacto", Artifact_NavoriFlickerblade: "artefacto", Artifact_HellfireHatchet: "artefacto", Artifact_Dawncore: "artefacto", Artifact_TalismanOfAscension: "artefacto", Artifact_AegisOfDawn: "artefacto", Artifact_MogulsMail: "artefacto", Artifact_Hullcrusher: "artefacto", Artifact_Mittens: "artefacto", Artifact_HorizonFocus: "artefacto", Artifact_Fishbones: "artefacto", Artifact_Manazane: "artefacto", Artifact_DeathsDefiance: "artefacto", Artifact_AegisOfDusk: "artefacto", Artifact_VoidGauntlet: "artefacto", Artifact_CappaJuice: "artefacto", Artifact_LudensTempest: "artefacto", Artifact_SeekersArmguard: "artefacto", Artifact_SilvermereDawn: "artefacto", ChaliceOfPower: "apoyo", ZZRotPortal: "apoyo", ZekesHerald: "apoyo", Artifact_RapidFireCannon: "artefacto", Artifact_ForbiddenIdol: "artefacto", RanduinsOmen: "apoyo" },
   // tipo de objeto (para ubicar en el tablero: tanques adelante, carries atrás)
   tanque: ["Gargoyle", "Warmog", "Visage", "Crownguard", "Bramble", "Sunfire", "DClaw", "Evenshroud", "Steadfast", "Vow", "Adaptive"],
 
@@ -83,7 +115,9 @@ window.EXTRA = {
   },
 
   // probabilidades de la tienda por nivel (1/2/3/4/5 de costo, en %)
-  odds: { 7: [16, 30, 43, 10, 1], 8: [15, 20, 32, 30, 3], 9: [10, 17, 25, 33, 15], 10: [5, 10, 20, 40, 25] },
+  // 3 y 6 vistos en capturas del juego (10/12: 75/25 y 30/40/25/5); 1, 2, 4 y 5 = los de siempre (sin verificar en el Set 19)
+  odds: { 1: [100, 0, 0, 0, 0], 2: [100, 0, 0, 0, 0], 3: [75, 25, 0, 0, 0], 4: [55, 30, 15, 0, 0], 5: [45, 33, 20, 2, 0], 6: [30, 40, 25, 5, 0],
+    7: [16, 30, 43, 10, 1], 8: [15, 20, 32, 30, 3], 9: [10, 17, 25, 33, 15], 10: [5, 10, 20, 40, 25] },
 
   // guías genéricas según el plan de la comp
   guias: {

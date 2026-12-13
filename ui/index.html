@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:transparent;color:var(--ink);font:13px
 .app{height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#14151b,var(--bg) 140px);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 
 /* barra superior */
-.top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);user-select:none}
 .logo{width:26px;height:28px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#ffd76a,#c8891a);display:grid;place-items:center;color:#2a1a00;font-weight:800;font-size:10px}
 .top h1{font-size:14px;margin:0;font-weight:700;flex:1}
 .stat{display:flex;align-items:center;gap:5px;font-weight:600;font-size:12px;color:var(--mute);background:var(--row);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
@@ -348,6 +348,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
 /* logo con foto y nombre: "TFT" grande, "eardopolis" chico, letra redondeada */
 .logo{width:36px;height:40px;padding:2px;background:linear-gradient(160deg,#c8aa6e,#785a28)}
 .logo img{width:100%;height:100%;object-fit:cover;clip-path:inherit;display:block}
+.logo{cursor:pointer}
 .top h1{font:500 13px Poppins,"Segoe UI",sans-serif;letter-spacing:0;color:#e8e2d4;display:flex;align-items:baseline}
 .top h1 .t1{font:800 19px/1 Poppins,"Segoe UI",sans-serif;color:#c8aa6e;letter-spacing:.01em}
 .top h1 .t2{font-size:12.5px;color:#cfc8b8;margin-left:1px}
@@ -452,6 +453,451 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
 .filt .cic:hover{color:#d6d0c2;border-color:#3a4a5c}
 .filt .cic.on{color:#f0e6d2;border-color:#c8aa6e66;background:rgba(200,170,110,.08)}
 .filt .cic.on i{color:#c8aa6e}
+/* Guía: tablero chico a la izquierda y "A quién dárselos" a la derecha */
+.pgrid{display:flex;gap:10px;align-items:flex-start}
+.pgrid .pizq{flex:0 0 60%;min-width:0}
+.pgrid .hexb{max-width:none}
+.pgrid .pder{flex:1;min-width:0}
+.pder .dart{font-size:10.5px;font-weight:700;color:#a09b8c;margin:4px 0 2px}
+.pder .carry{gap:4px;padding:4px 0}
+.pder .carry .t{width:26px}.pder .carry .t .p{width:24px;height:24px}
+.pder .carry .t .k,.pder .carry .t .lock{display:none}
+.pder .carry .cn{display:none}
+.pder .it{width:32px;flex:0 0 auto}
+.pder .it .ic{width:20px;height:20px}
+.pder .it .rc img{width:9px;height:9px}
+.pder .sobra{font-size:10px;margin-top:4px}
+.pder .sobra .ic{width:14px;height:14px}
+.tempo{font-size:10.5px;color:#a09b8c;text-align:center;margin:2px 0 4px;line-height:1.35}
+.tempo b{color:#d6d0c2}
+/* Guía: "Progresión" con los niveles al lado; nota y sinergias centradas arriba del tablero */
+.phead{display:flex;align-items:center;gap:10px;margin:10px 2px 8px}
+.phead>b{font-size:11px;font-weight:600;color:#a09b8c;cursor:help;white-space:nowrap}
+.phead .nivt{margin:0;flex-wrap:nowrap;overflow-x:auto}
+.phead .nivt button{padding:4px 7px;font-size:11px}
+.pnota{margin:0 4px 6px}
+.psins{display:flex;gap:4px 6px;flex-wrap:wrap;justify-content:center;margin:6px 0 0}
+.pizq .pcambio{margin-top:4px;font-size:10.5px}
+/* Ítems: "Para esta comp | En general" lado a lado */
+.itdos{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.itdos>div{min-width:0;padding-right:8px}
+.itdos>div+div{border-left:1px solid #2a3644;padding:0 0 0 8px}
+.itdos .sub{margin-top:10px}
+.itdos .sl{gap:5px;font-size:10.5px;align-items:flex-start}
+.itdos .sl>.ic{width:22px;height:22px;flex:0 0 22px}
+.itdos .sl small{flex-wrap:wrap}
+.itdos .gq{display:flex;gap:2px;margin-top:2px}
+.itdos .gq i{width:18px;height:18px;border-radius:3px;overflow:hidden;background:#1a2230;opacity:.75}
+.itdos .gq i.mio{opacity:1;box-shadow:0 0 0 1px #2fd46b}
+.itdos .gq img{width:100%;height:100%;object-fit:cover}
+/* selector "Para esta comp / En general": control segmentado, como la barra de niveles */
+.seg{display:inline-flex;gap:2px;background:#0b141d;border:1px solid #1e2a36;border-radius:6px;padding:3px;margin:10px 2px 4px}
+.seg button{background:none;border:0;color:#8a8f99;font:inherit;font-size:11.5px;font-weight:600;padding:5px 12px;border-radius:4px;cursor:pointer;transition:background .15s,color .15s}
+.seg button:hover{color:#f0e6d2;background:#16202b}
+.seg button.on{background:#c8aa6e;color:#0b141d}
+/* ítems: "componente + componente → caritas y nombres" */
+.mas{font-style:normal;color:#6b7480;font-size:11px;font-weight:700;margin:0 1px}
+.sl small .fl{font-style:normal;color:#8a8f99;margin:0 2px}
+.sl small .sep{font-style:normal;color:#4a5260;margin:0 1px}
+.sl small .qn{display:inline-flex;align-items:center;gap:3px;color:#c9cdd3}
+.sl small .qn img{width:16px;height:16px;border-radius:3px;object-fit:cover}
+.qih .rc{display:inline-flex;align-items:center}
+/* Camino: piezas de los niveles que vienen */
+.prox{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;padding-top:6px;border-top:1px dashed #1e2a36;font-size:11px}
+.prox>span:first-child{color:#8a93a0;margin-right:2px}
+.prox .pq{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border-radius:4px;background:#0f1a24;color:#c9cdd3}
+.prox .pq img{width:18px;height:18px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px var(--cc)}
+.prox .pq i{font-style:normal;color:#6f7a87;font-size:10px}
+.prox .pq.own{opacity:.5}
+/* tarjetita con el arte de la carta de la tienda (ui/arte, bajar_arte.py): como en el juego */
+#tip{width:150px}
+#tip .arte{height:89px}
+#tip .arte img.sp{object-position:center}
+#tip .arte::after{background:linear-gradient(90deg,#000c 0,#0006 40%,#0000 65%)}
+#tip .rg{left:5px;top:5px;gap:3px}#tip .rg i{font-size:10.5px}
+#tip .pie{padding:3px 7px;font-size:12px;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 45%,#08090c) 0,#08090c 85%);border-top:1px solid var(--cc)}
+/* "También encajan": otras comps con lo que tenés, debajo de la comp sugerida */
+.tucomp .tambien{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:8px;padding-top:8px;border-top:1px solid #1e2a36;font-size:11px}
+.tucomp .tambien>span{color:#8a8f99;font-weight:600;margin-right:2px}
+.tucomp .tambien .pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 2px}
+.tucomp .tambien .pill em{font-style:normal;color:#8a8f99;font-size:10px}
+.tucomp .tambien .t{width:20px;min-width:0;margin:0}.tucomp .tambien .t .p{width:20px;height:20px}.tucomp .tambien .t .n,.tucomp .tambien .t .ok,.tucomp .tambien .t .k,.tucomp .tambien .t .lk{display:none}
+/* banca: unidad que no vi comprar (aumento, orbe): "?" para decir quién es */
+.cas.quien{cursor:pointer;display:grid;place-items:center;border:1px dashed #c8aa6e88;background:#0d1824}
+.cas.quien span{font-size:18px;font-weight:700;color:#c8aa6e}
+.cas.quien:hover{border-color:#c8aa6e;background:#132233}
+#q.preg{border-color:#c8aa6e;box-shadow:0 0 0 1px #c8aa6e55}
+/* Guía: cómo desbloquear las unidades bloqueadas de la comp (caja aparte, arriba) */
+.desb{margin:0 0 12px;padding:8px 10px;border:1px solid #1e2a36;border-left:3px solid #c8aa6e;border-radius:3px;background:#0d1620}
+.desb-t{font-size:12px;font-weight:700;color:#f0e6d2;margin-bottom:6px}
+.desb-t span{display:block;font-weight:400;font-size:10.5px;color:#8a8f99}
+.desb-g+.desb-g{margin-top:6px;padding-top:6px;border-top:1px dashed #1e2a36}
+.desb-h{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#c9cdd3}.desb-h b{color:#f0e6d2}.desb-h .dim{color:#8a8f99;font-size:10.5px}
+.desb-h .t{width:26px;min-width:0;margin:0}.desb-h .t .p{width:26px;height:26px}.desb-h .t .n,.desb-h .t .ok{display:none}
+.desb ol{margin:5px 0 0;padding:0 0 0 20px;font-size:11px;color:#c9cdd3}
+.desb li{margin:3px 0;line-height:1.35}
+.desb li>img,.desb li>.ri{width:15px;height:15px;border-radius:3px;vertical-align:-3px;margin-right:4px;object-fit:cover}
+.desb li b{color:#f0e6d2}
+/* Camino armado por el programa: unidades de relleno (no son de la comp) */
+.etapa .t.relleno .p{outline:1px dashed #8a8f99;outline-offset:1px;opacity:.6;filter:saturate(.5)}
+.etapa .t.relleno .n{color:#8a8f99;font-style:italic}
+.hint.relh{margin:2px 0 6px;font-size:10.5px}
+/* sinergias que todavía no están activas (debajo de las activas, en gris) */
+.syninact{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;margin-top:4px}
+.syninact small{color:#6f7a87;font-size:10px;margin-right:2px}
+.syn.off{opacity:.5;filter:grayscale(1)}
+/* ítems alternativos al costado de la build, con el % de OP.GG */
+.carry .altsep{align-self:stretch;width:1px;background:var(--line);margin:2px 2px}
+.carry .alts{display:flex;gap:3px}
+.carry .alt{display:flex;flex-direction:column;align-items:center;opacity:.85}
+.carry .alt img{width:20px;height:20px;border-radius:3px}
+.carry .alt small{font-size:9px;color:var(--dim);line-height:1.1;margin-top:1px}
+/* en la columna angosta de la Guía: las alternativas una arriba de la otra, chiquitas */
+.pgrid .pizq{flex-basis:58%}
+.pder .carry{gap:2px}
+.pder .it{width:27px}
+.pder .carry .altsep{margin:2px 1px}
+.pder .carry .alts{flex-direction:column;gap:2px}
+.pder .carry .alt{flex-direction:row;gap:2px}
+.pder .carry .alt img{width:13px;height:13px}
+.pder .carry .alt small{font-size:8.5px;margin:0}
+/* botoncito "+" al lado de Tablero: abre la caja para agregar un campeón que no apareció */
+.masc{margin-left:8px;width:20px;height:20px;line-height:17px;padding:0;border-radius:4px;border:1px solid #3a4656;background:#17202b;
+  color:#a09b8c;font-size:15px;font-weight:600;cursor:pointer;position:relative;vertical-align:middle}
+.masc:hover,.masc.on{border-color:#7a6a45;color:#e0d3b0}
+.masc[data-tt]:hover::after{content:attr(data-tt);position:absolute;right:0;top:24px;white-space:nowrap;background:#0f151d;
+  border:1px solid #3a4656;color:#e6e1d3;font-size:11px;font-weight:600;padding:4px 8px;border-radius:4px;z-index:50;pointer-events:none;text-transform:none;letter-spacing:0}
+#qbox[hidden]{display:none}
+.lbl #boardN{margin-left:auto}
+.lbl .masc{align-self:center}
+.odds td.cero{color:#4a5563}
+.etapa .bloqav{margin-top:6px;padding:5px 8px;border-left:2px solid #b07a3a;background:rgba(176,122,58,.08);font-size:11.5px;color:#d8c9a8;border-radius:3px}
+/* Tier / Dificultad / Nivel como pestañas de texto (11/12: "Tier: S ▾", sin recuadro; se sigue pasando de a uno al tocar) */
+.filt .cics{gap:14px;margin:0}
+.filt .cic{border:0;border-radius:0;background:none;padding:6px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:12px;font-weight:600;color:#8f98a3;gap:4px}
+.filt .cic b{color:#c8aa6e;font-weight:600}
+.filt .cic i{font-size:8px;color:#5b6470}
+.filt .cic:hover{color:#d6d0c2}
+.filt .cic.on{color:#f0e6d2;background:none;border-color:transparent}
+.filt .cic.on i{color:#8f98a3}
+/* emblema (Guía) */
+.emb{margin:0 0 12px;padding:8px 10px;border:1px solid #1e2a36;border-radius:5px;background:#0d151d}
+.emb-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}
+.emb-h .dim{font-size:11px;flex:1 1 100%;order:3}
+.embc{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#e6dcc5;background:rgba(200,170,110,.10);border-radius:3px;padding:2px 2px 2px 6px}
+.embc img,.embc svg{width:14px;height:14px}
+.embc button{background:none;border:0;color:#8f98a3;cursor:pointer;font-size:13px;padding:0 4px}
+.emb .embadd{margin-left:auto;font-size:11px;padding:3px 8px}
+.embpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin-top:8px}
+.embpick button{display:flex;align-items:center;gap:5px;background:#111a24;border:1px solid #1e2a36;border-radius:4px;color:#c9c3b5;font-size:11px;padding:3px 5px;cursor:pointer;text-align:left}
+.embpick button:hover{border-color:#7a6a45;color:#f0e6d2}
+.embpick img{width:18px;height:18px}
+.emb-r{margin-top:8px;font-size:12px;display:flex;flex-direction:column;gap:5px}
+.emb-r>div>img,.emb-r>div>svg{width:14px;height:14px;vertical-align:-2px;margin-right:2px}
+.emb-cam{color:#e6dcc5}
+.emb-otro{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.emb-otro>span{font-size:11px;color:#8f98a3}
+.emb-otro .pill{display:flex;align-items:center;gap:5px;font-size:11px;padding:2px 7px 2px 2px}
+.emb-otro .pill .t{width:22px}.emb-otro .pill .t .p{width:20px;height:20px}.emb-otro .pill .t .n,.emb-otro .pill .t .k,.emb-otro .pill .t .lock{display:none}
+.embn{display:block;margin-top:4px;color:#d8c9a8}
+/* Builds (Plan): campeones de la comp; el cartel #tipc.b muestra sus ítems */
+.crf.bld .cbch{padding:0;border-radius:4px;overflow:hidden;border:1px solid var(--ccol,#3c4a57)}
+.crf.bld .cbch img{width:30px;height:30px;display:block}
+.crf.bld .c1{--ccol:#8a8f99}.crf.bld .c2{--ccol:#2fa45d}.crf.bld .c3{--ccol:#2f7fd0}.crf.bld .c4{--ccol:#b93fb3}.crf.bld .c5{--ccol:#d99a2b}
+#tipc.b .hc .ic.big{border-radius:3px}
+#tipc .rolb{margin-left:auto;font-size:10.5px;color:#8f98a3}
+#tipc.b .fc .nm{flex:1}
+#tipc .rcp{display:flex;align-items:center}
+#tipc .rcp .ic{width:16px;height:16px}
+#tipc .rcp .mas{width:8px;font-size:10px}
+#tipc .altb{display:flex;gap:8px;align-items:center;margin-top:5px;padding-top:5px;border-top:1px solid #1e2a36;font-size:10.5px;color:#8f98a3}
+#tipc .altb span{display:flex;align-items:center;gap:3px}
+#tipc .altb .ic{width:18px;height:18px;margin:0}
+/* ventana de Builds (todos los campeones por costo) */
+.bldv{position:fixed;inset:0;z-index:40;background:#0b1118;display:flex;flex-direction:column;padding:10px 12px}
+.bldv[hidden]{display:none}
+.bldh{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.bldh b{font-size:14px;color:#f0e6d2}.bldh .dim{font-size:11px;color:#5b6470}
+.bldh button{margin-left:auto;background:none;border:0;color:#8f98a3;font-size:20px;line-height:1;cursor:pointer}
+.bldh button:hover{color:#f0e6d2}
+#bldq{background:#0f1720;border:1px solid #1e2a36;border-radius:4px;color:#e6e1d3;padding:6px 9px;font-size:12px;margin-bottom:8px;outline:none}
+#bldq:focus{border-color:#3a4a5c}
+.bldl{overflow:auto;flex:1}
+.bldg{margin-bottom:10px}
+.bldg>div:first-child{font-size:11px;font-weight:700;color:var(--ccol);margin:0 0 5px;display:flex;align-items:center;gap:6px}
+.bldg>div:first-child::after{content:"";flex:1;height:1px;background:#1e2a36}
+.bldgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px 4px}
+.bch{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:default}
+.bch img{width:38px;height:38px;border-radius:4px;border:1px solid var(--ccol);display:block}
+.bch span{font-size:10px;color:#a9a497;max-width:54px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bch.mio span{color:#e6dcc5;font-weight:600}
+.bch:hover img{filter:brightness(1.15)}
+.bldg.c1,.bch.c1{--ccol:#8a8f99}.bldg.c2,.bch.c2{--ccol:#2fa45d}.bldg.c3,.bch.c3{--ccol:#2f7fd0}.bldg.c4,.bch.c4{--ccol:#b93fb3}.bldg.c5,.bch.c5{--ccol:#d99a2b}
+.bldg.c6,.bch.c6,.bldg.c7,.bch.c7{--ccol:#e8c96a}
+/* Ítems: Esta comp / Global (12/12) */
+.qus.bldgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px 4px}
+.bldgr .bch img{width:34px;height:34px}
+.bch.mio img{box-shadow:0 0 0 2px #5fd38d88}
+.bldmini{display:flex;flex-direction:column;gap:4px}
+.bmr{display:flex;align-items:flex-start;gap:6px}
+.bmr>i{font-style:normal;font-size:10px;font-weight:700;color:var(--ccol);width:10px;padding-top:7px;text-align:center}
+.bmr>div{display:flex;flex-wrap:wrap;gap:3px}
+.bmr .bch img{width:26px;height:26px;border-radius:3px}
+.bmr.c1,.bmr .c1{--ccol:#8a8f99}.bmr.c2,.bmr .c2{--ccol:#2fa45d}.bmr.c3,.bmr .c3{--ccol:#2f7fd0}.bmr.c4,.bmr .c4{--ccol:#b93fb3}.bmr.c5,.bmr .c5{--ccol:#d99a2b}.bmr.c7,.bmr .c7{--ccol:#e8c96a}
+.bldgr .c1{--ccol:#8a8f99}.bldgr .c2{--ccol:#2fa45d}.bldgr .c3{--ccol:#2f7fd0}.bldgr .c4{--ccol:#b93fb3}.bldgr .c5{--ccol:#d99a2b}.bldgr .c7{--ccol:#e8c96a}
+.sub a[data-bldall]{color:#a8946a}
+/* pestaña Builds: grilla de caritas por costo */
+.bhead{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.bq2{flex:1;min-width:0;background:#0f1720;border:1px solid #1e2a36;border-radius:4px;color:#e6e1d3;padding:6px 9px;font-size:12px;outline:none}
+.bq2:focus{border-color:#3a4a5c}
+.bley{display:flex;align-items:center;gap:4px;font-size:10px;color:#6b7480;white-space:nowrap}
+.bley i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-left:4px}
+.bley .lm{background:#5fd38d}.bley .lc{background:#c8aa6e}
+.bgr{margin-bottom:10px}.bgr[hidden],.brow[hidden]{display:none}
+.bgh{display:flex;align-items:baseline;gap:5px;font-size:10px;color:#6b7480;text-transform:lowercase;margin:0 0 5px}
+.bgh b{font-size:12px;color:var(--ccol)}
+.bgh span{margin-left:auto;font-size:10px;color:#4b535d}
+.bgh::before{content:"";width:3px;height:10px;border-radius:2px;background:var(--ccol);align-self:center}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(31px,1fr));gap:4px}
+.brow{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;cursor:default;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ccol) 55%,transparent);background:#0f1720}
+.brow img{width:100%;height:100%;display:block;object-fit:cover;opacity:.82;transition:opacity .12s}
+.brow::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ccol) 55%,transparent);pointer-events:none}
+.brow:hover img{opacity:1}.brow:hover::after{box-shadow:inset 0 0 0 1.5px var(--ccol)}
+.brow.mio img,.brow.dc img{opacity:1}
+.brow.mio::before,.brow.dc::before{content:"";position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;z-index:1;box-shadow:0 0 0 1.5px #0b1118}
+.brow.dc::before{background:#c8aa6e}.brow.mio::before{background:#5fd38d}
+.bgr.c1{--ccol:#8a8f99}.bgr.c2{--ccol:#2fa45d}.bgr.c3{--ccol:#2f7fd0}.bgr.c4{--ccol:#b93fb3}.bgr.c5{--ccol:#d99a2b}.bgr.c6,.bgr.c7{--ccol:#e8c96a}
+#tipc .glb{margin-top:5px;padding-top:5px;border-top:1px solid #1e2a36;font-size:10.5px;color:#6b7480}#tipc .glb b{color:#a9a497}
+/* Plan compacto (12/12) */
+.pasos2{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:11.5px;line-height:1.35;color:#c9ccd3;margin-bottom:2px}
+.pasos2>div{display:contents}
+.pasos2 b{color:#b89d68;font-weight:600;font-size:11px;white-space:nowrap;padding-top:1px}
+.pasos2.num b{color:#6b7480}
+.sub.subniv{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sub.subniv .nivs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 0 auto}
+.sub.subniv .niv{font-size:10.5px;padding:2px 6px;font-weight:500}
+table.odds2{font-size:10.5px;table-layout:fixed}
+.odds2 th,.odds2 td{padding:2px 1px}
+.odds2 th{font-weight:600;color:#6b7480}
+.odds2 td:first-child{width:24px;text-align:left;color:#8a8f99}
+.odds2 tr.hi td{color:#e6dcc5;font-weight:700}
+.odds2 tr.hi td.cero{color:#4a5563;font-weight:400}
+.odds2 .rl{background:rgba(200,170,110,.08)}
+.odds2 th.rl{color:#c8aa6e}
+/* pestañas de la comp elegida (12/12): texto como las del cliente, raya dorada abajo en la elegida */
+.ptabs{gap:0 14px;flex-wrap:nowrap;border-bottom:1px solid #1e2a36;margin-bottom:10px;padding:0 2px}
+.ptabs b{padding:6px 0 7px}
+.ptabs .pill{background:none;border:0;border-radius:0;box-shadow:none;padding:6px 0 7px;margin-bottom:-1px;font-size:12px;font-weight:600;
+  color:#7d8590;border-bottom:2px solid transparent;cursor:pointer;flex:none}
+.ptabs .pill:hover{color:#d6d0c2;background:none}
+.ptabs .pill.on{color:#f0e6d2;border-bottom-color:#c8aa6e;background:none}
+/* 12/12: Plan con aire entre pasos */
+.pasos2{gap:10px 12px;line-height:1.45;margin:2px 0 6px}
+.pasos2 b{padding-top:0}
+/* botones en general: de texto, sin recuadro (como las pestañas); los que llevan caritas quedan como chips */
+:where(.pill):not(:has(.t)){background:none;border:0;border-radius:3px;box-shadow:none;color:#8f98a3;padding:4px 8px}
+:where(.pill):not(:has(.t)):hover{background:rgba(255,255,255,.05);color:#e6e1d3}
+:where(.pill.on):not(:has(.t)){color:#f0e6d2;background:none;box-shadow:inset 0 -2px 0 #c8aa6e;border-radius:0}
+.emb .embadd{border:0}
+/* selector segmentado (Para esta comp / En general) también de texto */
+.seg{background:none;border:0;border-bottom:1px solid #1e2a36;border-radius:0;padding:0 2px;gap:0 14px;margin:10px 0 6px;display:flex}
+.seg button{border-radius:0;padding:6px 0 7px;margin-bottom:-1px;border-bottom:2px solid transparent;color:#7d8590}
+.seg button:hover{background:none;color:#d6d0c2}
+.seg button.on{background:none;color:#f0e6d2;border-bottom-color:#c8aa6e}
+/* Builds: desbloqueables con borde punteado y el candadito redondo */
+.brow.ul::after{box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ccol) 80%,transparent)}
+.brow .blk{position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#2a2008;border:1px solid #c8aa6e;display:grid;place-items:center;z-index:1}
+.brow .blk::after{content:"";width:4px;height:3px;border:1px solid #c8aa6e;border-top-width:2px;border-radius:1px}
+/* emblemas al lado de "Te faltan" */
+.t.embt{cursor:pointer;--cc:#c8aa6e}
+.t.embt .p{display:grid;place-items:center;background:#111a24;border-color:#7a6a45;overflow:hidden}
+.t.embt .p .ic{width:100%;height:100%;margin:0;object-fit:cover}
+.t.embt.mas .p{border-style:dashed;border-color:#3c4a57;color:#8a8f99;font-size:18px;font-weight:300}
+.t.embt.mas:hover .p{border-color:#c8aa6e;color:#e6dcc5}
+.embpick.top{flex-basis:100%;width:100%}
+/* 12/12: "A quién dárselos" de la Guía más grande (mitad y mitad con el tablero) */
+.pgrid .pizq{flex-basis:50%}
+.pder .dart{font-size:11.5px;margin:2px 0 4px;color:#c8bfa8}
+.pder .carry{gap:4px;padding:5px 0;align-items:center}
+.pder .carry .t{width:32px}.pder .carry .t .p{width:30px;height:30px}
+.pder .it{width:30px}
+.pder .it .ic{width:26px;height:26px}
+.pder .it .rc img{width:11px;height:11px}
+.pder .carry .alt img{width:15px;height:15px}
+.pder .carry .alt small{font-size:9.5px;color:#8f98a3}
+.pder .carry .altsep{margin:2px 3px}
+/* botón de Ajustes con ícono (12/12): engranaje con llave, en vector */
+.icob{background:none;border:0;padding:4px;margin-left:auto;cursor:pointer;color:#a8946a;border-radius:4px;display:grid;place-items:center;transition:color .15s,background .15s}
+.icob .ico{width:24px;height:24px;display:block}
+.icob:hover{color:#e0c88f;background:rgba(255,255,255,.04)}
+.icob.on{color:#f0d79a;background:rgba(200,170,110,.10)}
+.icob{grid-auto-flow:column;gap:6px;padding:4px 8px 4px 5px;font:600 12px Inter,sans-serif}
+.icob span{color:inherit}
+/* Guía, diseño elegido (12/12): tablero arriba, info, y "A quién dárselos" en dos columnas */
+.pgrid{display:grid;gap:8px 14px;align-items:start}
+.pgrid>div{min-width:0}
+.pgrid.v1{grid-template-columns:1fr;grid-template-areas:"hex" "info" "it"}
+.pa-hex{grid-area:hex}.pa-info{grid-area:info;text-align:center}.pa-it{grid-area:it}
+.pgrid.v1 .pa-it{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;border-top:1px solid #1e2a36;padding-top:6px}
+.pgrid.v1 .pa-it .dart{grid-column:1/-1}
+/* tablero estilo tactics.tools (12/12, foto del usuario): fondo azul, hexágonos oscuros con puntas redondeadas y bien
+   separados, el arte del campeón con el nombre al medio y los ítems ARRIBA del hexágono; fila de atrás abajo, corrida a la derecha */
+.hexb{--hexm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86.6 100' preserveAspectRatio='none'%3E%3Cpolygon points='43.3,4.5 82.7,27.3 82.7,72.7 43.3,95.5 3.9,72.7 3.9,27.3' fill='black' stroke='black' stroke-width='7.5' stroke-linejoin='round'/%3E%3C/svg%3E");--g:6px;--w:calc((100% - 6.5 * var(--g)) / 7.5);max-width:440px;margin:0 auto;padding:14px 0 6px;border-radius:0;background:none;box-shadow:none}
+.pgrid .hexb{max-width:440px}
+.hrow{gap:var(--g)}
+.hrow+.hrow{margin-top:calc(var(--w) / .866 * -0.25 + var(--g) * .866)}
+/* la fila corrida NO con padding: el padding achicaba la fila y sus hexágonos salían más chicos (desalineados) */
+.hrow.imp{padding-left:0;position:relative;left:calc((var(--w) + var(--g)) / 2)}
+.hx{flex:none;clip-path:none;background:none!important}
+.hx::before{content:"";position:absolute;inset:0;display:block;background:#142231;-webkit-mask:var(--hexm) center/100% 100% no-repeat;mask:var(--hexm) center/100% 100% no-repeat}
+.hx.u::before{display:block;background:var(--cc)}
+.hx.u.falta::before{background:color-mix(in srgb,var(--cc) 35%,#142231)}
+.hx:not(.u):not(.pv):hover::before{background:#1f3347}
+.hx.dst::before{background:#1b2d40}
+.hx.sel::before{background:#fff}
+.hx.u .in{inset:2px;clip-path:none;-webkit-mask:var(--hexm) center/100% 100% no-repeat;mask:var(--hexm) center/100% 100% no-repeat}
+.hx .nm{top:50%;transform:translateY(-50%);font-size:9px;z-index:1}
+.hx .its{top:-9%;bottom:auto;z-index:2;gap:2px}
+.hx .its img{width:30%;max-width:16px;border-radius:4px;border:1px solid #0a1424;background:#0a1424;box-shadow:0 1px 2px #000a}
+/* cartel de la build: las sinergias del campeón abajo del nombre (12/12) */
+#tipc.b .hc .hn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tipc.b .hc .rasb{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:10.5px;font-weight:500;color:#a9b0b8}
+#tipc.b .hc .rasb span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#tipc.b .hc .rasb img,#tipc.b .hc .rasb svg{width:13px;height:13px;opacity:.85}
+/* artefactos en el cartel de la build (12/12): fila aparte, ícono con borde turquesa (no se arman, salen de yunques) */
+#tipc.b .unib{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;padding-top:6px;border-top:1px solid #1e2a36;font-size:10.5px;color:#8f98a3}
+#tipc.b .unib .unil{flex-basis:100%;color:#6fc7c0}
+#tipc.b .unib span:not(.unil){display:inline-flex;align-items:center;gap:3px;color:#a9b0b8}
+#tipc.b .ic.uni{width:20px;height:20px;border-radius:4px;border:1.5px solid #3fb7ad;box-shadow:0 0 0 1px #0b141d}
+
+/* === Armar comp por sinergias: cabecera (diseño 2 elegido 12/12: íconos + título + flecha) === */
+#armarT{margin:0!important;display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+#armarT .at{font-size:12.5px;font-weight:600;color:#c8c0ad}
+#armarT .as{display:block;font-size:11px;font-weight:400;color:var(--dim);margin-top:2px}
+#armarT .tx{flex:1;min-width:0}
+#armarT .chev{flex:none;width:18px;height:18px;display:grid;place-items:center;color:#8a8270;transition:transform .15s}
+#armarP.abierto #armarT .chev{transform:rotate(90deg)}
+#armarP.abierto #armarT .as{display:none}
+#armarP.abierto #armarT{margin-bottom:8px!important}
+#armarP{padding:11px 12px}
+#armarP #armarT .ics{display:flex;flex:none}
+#armarP #armarT .ics span{width:26px;height:26px;border-radius:50%;background:#1b2c3e;border:2px solid #0a1520;box-shadow:0 0 0 1px #2a3d51;display:grid;place-items:center;margin-left:-7px}
+#armarP #armarT .ics span:first-child{margin-left:0}
+#armarP #armarT .ics img{width:15px;height:15px;opacity:.85}
+#armarP:not(.abierto):hover{border-color:#2c3c4c;background:#0d1a26}
+/* Rivales: misma cabecera que "Armar comp por sinergias" */
+#rivP{padding:11px 12px}
+.cabx{display:flex;align-items:center;gap:10px}
+.cabx .tx{flex:1;min-width:0}
+.cabx .at{font-size:12.5px;font-weight:600;color:#c8c0ad}
+.cabx .as{display:block;font-size:11px;color:var(--dim);margin-top:2px;line-height:1.35}
+.cabx .ics{display:flex;flex:none}
+.cabx .ics span{width:26px;height:26px;border-radius:50%;background:#1b2c3e;border:2px solid #0a1520;box-shadow:0 0 0 1px #2a3d51;margin-left:-7px;overflow:hidden}
+.cabx .ics span:first-child{margin-left:0}
+.cabx .ics img{width:100%;height:100%;object-fit:cover;display:block}
+.cabx .ics.gris img{filter:grayscale(1) brightness(.75)}
+.cabx .rivbar{flex:none;margin:0;flex-wrap:nowrap}
+#rivP .cabx + *{margin-top:10px}
+/* Ítems (12/12): "¿A quién le pongo…?" con ranking 1° / 2° / 3° */
+.itcat{margin:4px 2px 8px}
+.comps.itg{gap:5px}.comps.itg .cb .ic{width:28px;height:28px}
+.qi .itx{margin-left:auto;background:none;border:0;color:var(--dim);font-size:15px;cursor:pointer;padding:0 4px}
+.qi .itx:hover{color:#f0e6d2}
+.rkg{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px}
+.rkt{font-size:10.5px;color:var(--dim);font-weight:600}
+.rkl{display:flex;flex-wrap:wrap;gap:8px 6px}
+.rkc{width:44px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:default}
+.rkc small{font-size:9.5px;color:#a09b8c;max-width:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkc.mio small{color:#7fd69a;font-weight:600}
+.rki{position:relative;width:36px;height:36px;border-radius:6px;border:1.5px solid var(--cc,#2a3a4a)}
+.rki.c1{--cc:var(--c1)}.rki.c2{--cc:var(--c2)}.rki.c3{--cc:var(--c3)}.rki.c4{--cc:var(--c4)}.rki.c5{--cc:var(--c5)}.rki.c7{--cc:var(--c5)}
+.rki img{width:100%;height:100%;border-radius:4px;object-fit:cover;display:block}
+.rki b{position:absolute;top:-6px;right:-7px;min-width:17px;height:15px;padding:0 3px;border-radius:8px;font-size:9.5px;font-weight:800;line-height:15px;text-align:center;border:1.5px solid #0a1520}
+.rki b.r1{background:#d9b25c;color:#2a1d00}
+.rki b.r2{background:#b9c2cc;color:#1a2028}
+.rki b.r3{background:#b98457;color:#24160a}
+.rki b.rx{background:#2a3a4a;color:#b8c0c8;font-weight:600}
+.rkc.mio .rki{box-shadow:0 0 0 2px #3fbf73}
+/* Guía (12/12): ✓ fijo / − temporal, qué hacer en una línea, camino en texto plegado */
+.hx .fjo{position:absolute;right:9%;bottom:14%;z-index:3}
+.fjo{width:13px;height:13px;border-radius:50%;background:#3fbf73;color:#06140c;font-size:9px;font-weight:900;line-height:13px;text-align:center;display:inline-block}
+.fjo.tmp{background:#55606c;color:#e6e9ec;font-size:11px}
+.hx .nvo{left:9%;right:auto;margin:0;bottom:14%;z-index:3}
+.hx .nvo,.pley .nvo{background:#5aa9e6!important;color:#04121f!important}
+.pley{display:flex;justify-content:center;align-items:center;gap:4px;font-size:10px;color:var(--dim);margin-top:6px}
+.pley .fjo,.pley .nvo{position:static;margin:0 1px 0 6px;display:inline-block}
+.pley .nvo{width:13px;height:13px;border-radius:50%;background:#3fbf73;color:#06140c;font-size:11px;font-weight:800;line-height:13px;text-align:center}
+.pacc{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:12.5px;color:#d6d0c2;margin:2px 0 6px}
+.pacc b{color:#f0e6d2}
+.pacc .pr{font-size:10.5px;color:#a8946a;font-weight:700;background:#1b2836;border-radius:4px;padding:1px 6px}
+.prox.pprox{justify-content:flex-start;gap:6px}
+.pprox{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;margin-top:8px;font-size:10.5px;color:var(--dim)}
+.pprox i{position:relative;width:26px;height:26px;border-radius:5px;border:1.5px solid var(--cc);font-style:normal;opacity:.6}
+.pprox i.own{opacity:1;box-shadow:0 0 0 1.5px #3fbf73}
+.pprox img{width:100%;height:100%;border-radius:3px;display:block}
+.pprox em{position:absolute;bottom:-5px;right:-5px;font-style:normal;font-size:8.5px;font-weight:800;background:#1b2836;color:#c8c0ad;border-radius:6px;padding:0 3px;line-height:12px}
+.camtog{display:block;margin:14px auto 4px;background:none;border:0;color:#8a8f99;font:inherit;font-size:11.5px;cursor:pointer;padding:4px 8px}
+.camtog:hover{color:#f0e6d2}.camtog i{font-style:normal;margin-left:3px}
+/* 12/12: marcas en las caritas del camino (✓ se queda · − temporal · + entra) y nota en dos renglones */
+.t .mks{position:absolute;bottom:12px;left:-5px;display:flex;flex-direction:column;gap:1px;z-index:2}
+.mk{width:13px;height:13px;border-radius:50%;font-style:normal;font-size:9px;font-weight:900;line-height:12px;text-align:center;display:inline-block;border:1px solid #0a1520}
+.mk.fijo{background:#3fbf73;color:#06140c}
+.mk.tmp{background:#55606c;color:#e6e9ec;font-size:11px}
+.mk.nvo{background:#5aa9e6;color:#04121f;font-size:11px}
+.cley{justify-content:flex-start;margin:0 2px 4px}.cley .mk{margin:0 2px 0 6px}.cley .mk:first-child{margin-left:0}
+.etapa .en .ea{display:block;font-size:12.5px;color:#d6d0c2}
+.etapa .en .ed{display:block;font-size:11px;color:#8a8f99;margin-top:2px}
+.etapa .en .ed b{color:#c8c0ad}
+/* 13/12: "Para desbloquear" plegado, diseño 2 (como las cabeceras de Armar / Rivales) */
+.desb{border-left-width:1px;border-color:#1e2a36;background:#0f1923}
+.desbtog{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.desbtog .lk{color:var(--gold)}
+.desbtog .dlk{flex:none;width:28px;height:28px;border-radius:50%;background:#2a2008;box-shadow:0 0 0 1px #6b5a33;display:grid;place-items:center}
+.desbtog .dtx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.desbtog .dtx b{font-size:12.5px;color:#f0e6d2}.desbtog .dtx small{font-size:10.5px;color:#8a8f99}
+.desbtog .dcs{flex:none;display:flex}
+.desbtog .dc{display:block;width:24px;height:24px;border-radius:50%;overflow:hidden;background:#1b2c3e;margin-left:-7px;box-shadow:0 0 0 2px #0f1923,0 0 0 3px #2a3d51}
+.desbtog .dc:first-child{margin-left:0}
+.desbtog .dc img{width:100%;height:100%;object-fit:cover;display:block}
+.desbtog .dv{flex:none;width:22px;height:22px;border-radius:50%;background:#16202b;display:grid;place-items:center;color:#8a8f99}
+.desbtog .dv svg{transition:transform .15s}.desbtog .dv.ab svg{transform:rotate(180deg)}
+.desbtog:hover .dv{color:#f0e6d2;background:#1d2a38}
+.desb.pleg{padding:8px 10px}
+.desb:not(.pleg) .desbtog{margin-bottom:8px}
+/* 13/12: "A quién dárselos" de la Guía con el numerito del carry (1 = principal) */
+.pder .carry .t{position:relative}
+.pder .carry .t .k{display:grid;min-width:13px;height:13px;font-size:8.5px;top:-2px;left:-2px;border-radius:6px 0 5px 0;z-index:1}
+/* 13/12: marcas ✓ − + centradas (el − y el + quedaban corridos) */
+.mk{display:inline-grid!important;place-items:center;line-height:1!important;padding:0;box-sizing:border-box;flex:none;width:14px;height:14px}
+/* el − y el + en SVG (con letra o rayitas CSS quedaban corridos por el redondeo de píxeles; en la leyenda además
+   ".pley .nvo" les dejaba 13 px) */
+.mk.tmp,.mk.nvo,.pley .mk.tmp,.pley .mk.nvo{font-size:0!important;width:14px!important;height:14px!important;border:0!important;box-shadow:0 0 0 1px #0a1520;margin-top:0;margin-bottom:0}
+.mk.tmp,.pley .mk.tmp{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='7' fill='%2355606c'/%3E%3Cpath d='M4 7h6' stroke='%23e6e9ec' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat!important}
+.mk.nvo,.pley .mk.nvo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='7' fill='%235aa9e6'/%3E%3Cpath d='M4 7h6' stroke='%2304121f' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M7 4v6' stroke='%2304121f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat!important}
+.cley{align-items:center}.cley .mk{vertical-align:middle}
+/* 12/12: íconos del juego en la etiqueta del plan (Reroll = flecha circular, Fast = el de Comprar XP) */
+.tag.plan::before{width:10px;height:10px;border-radius:0;opacity:1;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 8 3.5l5 5M3 13.5l5-5 5 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 8 3.5l5 5M3 13.5l5-5 5 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.tag.plan.reroll::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13 8a5 5 0 1 1-1.6-3.7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M9.2 1.6h4.6v4.6z' fill='%23000'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13 8a5 5 0 1 1-1.6-3.7' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M9.2 1.6h4.6v4.6z' fill='%23000'/%3E%3C/svg%3E")}
+/* etiqueta de la fuente (12/12, diseño 1 elegido): logo de la página + nombre en gris */
+.tag.src{display:inline-flex;align-items:center;gap:4px}
+.tag.src .srci{width:12px;height:12px;border-radius:3px;display:block}
+/* chances de la tienda: tocar una columna la marca (12/12) */
+.odds2 [data-odnv]{cursor:pointer}
+.odds2 th[data-odnv]:hover,.odds2 td[data-odnv]:hover{color:#f0e6d2}
+/* aviso de desbloqueables en el camino: una línea (12/12) */
+.etapa .bloqav{display:flex;align-items:center;gap:6px;cursor:pointer;padding:3px 8px;font-size:11px;line-height:1.3}
+.etapa .bloqav .blk{position:static;flex:none;width:12px;height:12px;border-radius:50%;background:#2a2008;border:1.3px solid var(--gold);display:grid;place-items:center}
+.etapa .bloqav .blk::after{content:"";width:4px;height:3px;border:1px solid var(--gold);border-top-width:2px;border-radius:1px}
+.etapa .bloqav u{margin-left:auto;flex:none;text-decoration:none;color:#c8aa6e;font-weight:600}
+.etapa .bloqav:hover u{color:#f0e6d2}
+/* "Si salen, comprá también": nombre abajo de cada carita (12/12) */
+.pprox .pxn{display:flex;flex-direction:column;align-items:center;gap:3px;width:40px}
+.pprox .pxn small{font-size:9.5px;color:#8a8f99;max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pprox .pxn.own small{color:#7fd69a}
+.prox.pprox{align-items:flex-start}
+.prox.pprox>span:first-child{align-self:center;margin-top:-12px}
+.etapa .bloqav u{display:grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#2a2008}
 </style>
 </head>
 <body>
@@ -459,9 +905,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
   <div class="top" id="drag">
     <div class="logo"><img src="logo.png" alt=""></div>
     <h1><b class="t1">TFT</b><span class="t2">eardopolis</span> <i id="live" class="live"></i></h1>
-    <button class="pill" id="aj" title="Calibrar y actualizar datos">Ajustes</button>
-    <button class="pill" id="pau" title="Pausar la lectura de pantalla">Pausa</button>
-    <button class="pill on" id="top" title="Ventana siempre visible">Fijada</button>
+    <button class="icob" id="aj" title="Ajustes: calibrar y actualizar datos" aria-label="Ajustes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 5.64 A9 9 0 1 1 5.64 5.64" fill="none" stroke="currentColor" stroke-width="2.3"/><g fill="currentColor"><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(62)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(92)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(122)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(152)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(208)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(238)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(268)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(298)"/></g><path d="M15.69 7.27 A6 6 0 0 1 14.25 17.56" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M9.75 17.56 A6 6 0 0 1 8.31 7.27" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M13.27 3.02 A2.7 2.7 0 1 1 10.73 3.02" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.95 6.2 L13.05 4.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M10.45 8.3 h3.1 v10.4 l-.9 1.1 h-1.3 l-.9 -1.1 z" fill="currentColor"/><path d="M12 9.6 v8.2" stroke="#06111c" stroke-width=".6"/></svg><span>Ajustes</span></button>
   </div>
   <div class="ajustes" id="ajustes" hidden>
     <button class="pill" data-cal="tienda">Calibrar tienda</button>
@@ -470,10 +914,15 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
     <button class="pill" id="upd">Actualizar datos</button>
     <button class="pill" id="clr" title="Borra todo lo de la partida anterior">Nueva partida</button>
   </div>
+  <div class="bldv" id="bldv" hidden>
+    <div class="bldh"><b>Builds</b><span class="dim">pasá el mouse por un campeón</span><button id="bldx" title="Cerrar (Esc)">×</button></div>
+    <input id="bldq" placeholder="Buscar campeón o sinergia…" autocomplete="off">
+    <div class="bldl" id="bldl"></div>
+  </div>
   <div class="scroll">
     <div class="panel">
       <div class="venta" id="venta" hidden></div>
-      <div class="lbl">Tablero <span id="boardN"></span></div>
+      <div class="lbl">Tablero <span id="boardN"></span><button class="masc" id="masc" data-tt="Agregar campeón si no aparece" aria-label="Agregar campeón si no aparece">+</button></div>
       <div class="units" id="board"></div>
       <div class="lbl">Banca</div>
       <div class="units" id="bench"></div>
@@ -481,7 +930,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
       <div class="tabs" id="syn"></div>
       <!-- la tienda se sigue leyendo (detecta compras) pero no se muestra: el usuario no la quería -->
       <div class="hud" style="display:none"><div class="hudtab">Tienda</div><div class="units" id="shop"></div></div>
-      <div class="search"><input id="q" placeholder="Agregar campeón a mano… (ej: Kennen)" autocomplete="off"></div>
+      <div class="search" id="qbox" hidden><input id="q" placeholder="Escribí el nombre del campeón… (ej: Kennen)" autocomplete="off"></div>
       <div class="units" id="found"></div>
       <div class="armando" id="armando"><div class="lbl" id="addsL">Sumá</div>
       <div class="units" id="adds"></div></div>
@@ -492,7 +941,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
     </div>
     <div class="panel sec" id="rivP"></div>
     <div class="panel sec" id="armarP">
-      <div class="lbl plg" id="armarT">Armar comp por sinergias</div>
+      <div class="lbl plg" id="armarT"></div>
       <div id="armar"></div>
     </div>
     <div class="lbl" id="compsT" style="margin-top:16px">Comps</div>
@@ -508,6 +957,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
 <script src="comps.js"></script>
 <script src="extra.js"></script>
 <script src="opgg.js"></script>
+<script src="campeones.js"></script>
 <script src="progresion.js"></script>
 <script src="app.js"></script>
 </body>

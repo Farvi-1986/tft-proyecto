@@ -157,7 +157,24 @@ def _leer_aprendido():
         a = {}
     a.setdefault("trad", {})
     a.setdefault("pend", {})
+    # vistas en el juego en español aunque no se hayan aprendido de una carta (9/12: "Compositor" en el panel, Malzahar
+    # no entraba al tablero porque en los datos estaba "Composer")
+    for en, es in TRAD_VISTAS.items():
+        a["trad"].setdefault(en, es)
+    # traducciones aprendidas de un nombre CORTADO ("Pop Playero" = "Playe", 10/12): no sirven, se borran
+    for en, es in list(a["trad"].items()):
+        if _cortado(es, en):
+            del a["trad"][en]
     return a
+
+
+def _cortado(leido, nombre):
+    """¿'leido' es un pedazo de 'nombre' (cortado por el borde de la carta)? 'Playe' de 'Pop Playero', 'Guarda'…"""
+    k, n = _clave(leido), _clave(nombre)
+    return bool(k) and k != n and k in n
+
+
+TRAD_VISTAS = {"Composer": "Compositor", "Indie": "Estrella emergente", "Melodic Heart": "Corazón Melódico"}
 
 
 class Aprendiz:
@@ -200,7 +217,9 @@ class Aprendiz:
             ke = {_clave(self._tr(t)) for t in esperados}
             faltan = [t for t in esperados if _clave(self._tr(t)) not in kv]
             sobran = [t for t in vistos if _clave(t) not in ke]
-            if len(faltan) == 1 and len(sobran) == 1 and _clave(sobran[0]) not in conocidos:
+            # no aprender nombres cortados: si lo leído es un pedazo de un rasgo que ya conozco, es ese rasgo mal leído
+            cortado = any(_cortado(sobran[0], t) for t in self._nombres()) if len(sobran) == 1 else False
+            if len(faltan) == 1 and len(sobran) == 1 and _clave(sobran[0]) not in conocidos and not cortado:
                 par = f"{faltan[0]}|{sobran[0]}"
                 self.a["pend"][par] = self.a["pend"].get(par, 0) + 1
                 if self.a["pend"][par] >= VECES_PARA_CREER:
@@ -212,6 +231,14 @@ class Aprendiz:
                 self.extras[champ] = sobran
                 cambio = True
         return cambio
+
+    def _nombres(self):
+        ns = set(self.a["trad"]) | set(self.a["trad"].values())
+        for c in self.base["champs"].values():
+            ns |= set(c["t"]) | {self._tr(t) for t in c["t"]}
+        for es, ens in (self.base.get("traitAlias") or {}).items():
+            ns |= {es, *ens}
+        return ns
 
     def _guardar(self):
         try:

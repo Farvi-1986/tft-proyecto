@@ -1,22 +1,46 @@
 TFTeardopolis - ayudante de comps para TFT (gratis, no toca el juego)
 =====================================================================
 
-1. Descomprimí el zip en una carpeta (por ejemplo Documentos\TFTeardopolis).
-   No lo abras desde adentro del zip.
-2. Abrí TFTeardopolis.exe.
-   Si Windows dice "Windows protegió su PC": tocá "Más información" -> "Ejecutar de todas formas"
-   (sale porque el programa no está firmado, es casero).
-3. Poné el TFT en MODO VENTANA (no sin bordes) y con el cliente en español.
-4. La primera vez hay que calibrar (una sola vez):
-   Ajustes -> Calibrar tienda: con una partida abierta, marcá con el mouse un rectángulo
-   sobre las 5 cartas de la tienda.
-   Ajustes -> Calibrar sinergias: marcá el panel de sinergias de la izquierda.
-   Ajustes -> Calibrar tablero (opcional): marcá las 4 filas de hexágonos de tu tablero.
-   Esc cancela. Si después movés o agrandás la ventana del juego, las zonas lo siguen solas.
+INSTALACIÓN (una sola vez)
+--------------------------
+1. Si estás leyendo esto desde adentro del zip, primero descomprimilo:
+   clic derecho sobre el zip -> "Extraer todo..." -> Extraer.
+   (Mejor en una carpeta tuya, por ejemplo Documentos\TFTeardopolis.)
+   NO lo abras desde adentro del zip: no guarda la calibración.
+   No separes TFTeardopolis.exe de las carpetas ui, data y _internal.
 
-Cómo funciona: mira la pantalla (como una captura), lee la tienda y las sinergias y te muestra
-qué comps te convienen, qué te falta y qué ítems armar. No lee la memoria del juego ni hace
-clics por vos.
+2. Doble clic en TFTeardopolis.exe.
+   Si Windows dice "Windows protegió su PC": "Más información" -> "Ejecutar de todas formas"
+   (sale porque el programa es casero y no está firmado).
+   Se abre una ventana angosta a la izquierda, siempre arriba de todo.
 
-Si algo falla: mandá el archivo registro\errores.txt (en esta misma carpeta).
-Necesita Windows 10 u 11 (con Microsoft Edge WebView2, que ya viene en casi todas las PC).
+3. En el juego: modo de pantalla VENTANA (ni "Pantalla completa" ni "Sin bordes")
+   y el cliente en ESPAÑOL.
+
+4. Calibrar (una sola vez). Entrá a una partida y, con la tienda a la vista:
+   - Ajustes -> Calibrar tienda: arrastrá un rectángulo sobre los nombres de las 5 cartas.
+   - Ajustes -> Calibrar sinergias: arrastrá un rectángulo sobre el panel de sinergias
+     de la izquierda, de arriba hasta abajo.
+   - Ajustes -> Calibrar tablero (opcional): tus 4 filas de hexágonos, sin la banca.
+   Esc cancela. Si movés o agrandás la ventana del juego, las zonas la siguen solas.
+
+5. Para comprobar que anda: comprá un campeón y en unos segundos aparece en la app.
+
+EN CADA PARTIDA
+---------------
+- Al empezar una partida nueva: Ajustes -> Nueva partida.
+- Tocá una comp para elegirla: la Guía te dice qué hacer en cada nivel y a quién darle los ítems.
+- Si no detectó un campeón, agregalo con el "+" al lado de "Tablero".
+
+ACTUALIZAR
+----------
+Bajá el zip nuevo, descomprimilo y copiá ahí tu archivo config.json de la carpeta vieja
+(ahí está tu calibración). Después borrá la carpeta vieja.
+
+SI ALGO FALLA
+-------------
+- No detecta compras: revisá modo Ventana + español y volvé a Calibrar tienda.
+- Si se cierra o se traba: mandá el archivo registro\errores.txt (está en esta carpeta).
+- Si no abre y pide WebView2: instalalo desde la página de Microsoft (buscá "WebView2 Runtime").
+
+Necesita Windows 10 u 11. No lee la memoria del juego ni hace clics por vos.

@@ -58,6 +58,35 @@ def sobre(zona, pos, margen=20):
 _vj = [0.0, None]
 
 
+_tecla_e = [0.0]  # cuándo se apretó la E (vender) con el TFT adelante
+
+
+def vigilar_tecla_e():
+    """Mira si apretás la E (vender la unidad que tenés abajo del mouse) mientras el TFT está adelante.
+    Solo pregunta a Windows el estado de ESA tecla: no lee el juego ni toca nada."""
+    import ctypes
+    u = ctypes.windll.user32
+    antes = False
+    while True:
+        time.sleep(0.03)
+        try:
+            ap = bool(u.GetAsyncKeyState(0x45) & 0x8001)
+            if ap and not antes and _tft_adelante(u):
+                _tecla_e[0] = time.time()
+            antes = bool(u.GetAsyncKeyState(0x45) & 0x8000)
+        except Exception:
+            time.sleep(1)
+
+
+def _tft_adelante(u):
+    import ctypes
+    h = u.GetForegroundWindow()
+    t, c = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(64)
+    u.GetWindowTextW(h, t, 64)
+    u.GetClassNameW(h, c, 64)
+    return t.value.strip() == "TFT" and c.value == "UnrealWindow"
+
+
 def ventana_juego():
     """Igual que _ventana_juego pero pregunta a Windows como mucho una vez por segundo (se usa varias veces por vuelta)."""
     if time.time() - _vj[0] > 1.0:
@@ -109,6 +138,19 @@ def seguir_ventana(z):
     fx, fy = w1 / w0, h1 / h0
     return {"left": round(x1 + (z["left"] - x0) * fx), "top": round(y1 + (z["top"] - y0) * fy),
             "width": round(z["width"] * fx), "height": round(z["height"] * fy), "juego": ahora}
+
+
+def alargar_panel(z):
+    """El panel de sinergias crece hacia abajo (hasta ~10 renglones + "+1"). Si se calibró con pocas sinergias, la zona
+    queda corta y se pierden las de abajo (10/12: cortaba en "Collab", no veía Ionic Spark ni el "+1" y Ekko no entraba
+    al tablero). Se lee siempre hasta el 76 % del alto del juego (arriba de la barra de nivel / tienda)."""
+    if not z or not z.get("juego"):
+        return z
+    _x, y, _w, h = z["juego"]
+    fondo = round(y + h * 0.76)
+    if z["top"] + z["height"] >= fondo:
+        return z
+    return {**z, "height": fondo - z["top"]}
 
 
 def mismo_tam(a, b):
@@ -470,7 +512,7 @@ def guardar_iconos_rasgos(api, iconos, reg):
 
 def bucle_lectura(api):
     from PIL import Image
-    from lector import LectorTienda, LectorSinergias, LectorTablero, DetectorCompras, Estabilizador, huella, cambio
+    from lector import LectorTienda, LectorSinergias, LectorTablero, DetectorCompras, Estabilizador, LectorOro, huella, cambio
 
     js(api, "window.onEstado && onEstado('cargando')")
     reg = api._reg = Registro()
@@ -487,6 +529,9 @@ def bucle_lectura(api):
     est_pos, t_p = Estabilizador(), 0  # posiciones en el tablero (barritas de vida)
     t_t = t_s = 0  # última lectura de cada zona (se relee igual cada 2 s por las dudas)
     completas = set()  # campeones cuyos rasgos ya leí en esta partida (se leen una sola vez)
+    lo, oro, h_o, t_o = None, None, None, 0  # oro (para las ventas con la E)
+    e_visto, oro_e, t_venta = 0.0, None, 0.0  # E apretada: oro de antes; última venta avisada
+    threading.Thread(target=vigilar_tecla_e, daemon=True).start()
     js(api, "window.onEstado && onEstado('listo')")
 
     with captura() as sct:
@@ -536,6 +581,7 @@ def bucle_lectura(api):
                     if sobre(zona, ahora) or sobre(zona, mouse_venta):
                         reg.log("venta:", venta, "| mouse:", ahora)
                         js(api, f"window.onVenta && onVenta({int(venta)})")
+                        t_venta = time.time()
                     else:
                         reg.log("no era venta (la soltaste fuera de la tienda) | mouse:", ahora, mouse_venta, "| zona:", rect(zona))
                     venta = mouse_venta = None
@@ -575,8 +621,35 @@ def bucle_lectura(api):
                 reg.log("no era compra (la carta volvió a la tienda):", c)
                 js(api, f"window.onDescompra && onDescompra({json.dumps(c, ensure_ascii=False)})")
 
+            # ---- oro + tecla E: vender con la E no muestra el cartel sobre la tienda (10/12) ----
+            juego = ventana_juego()
+            if juego:
+                # primero la E: el oro de ANTES es el de la vuelta anterior (esta lectura ya puede traer la venta)
+                if _tecla_e[0] > e_visto and time.time() - _tecla_e[0] < 1.5:
+                    if not e_visto or oro_e is None:
+                        oro_e = oro
+                    e_visto = _tecla_e[0]
+                elif e_visto and time.time() - e_visto > 2.5:
+                    e_visto, oro_e = 0.0, None  # apretaste E pero el oro no subió: no vendiste nada
+                try:
+                    shot = sct.grab(LectorOro.zona(juego))
+                    img_o = Image.frombytes("RGB", shot.size, shot.rgb)
+                    h = huella(img_o)
+                    if oro is None or cambio(h, h_o) or time.time() - t_o > 3:
+                        lo = lo or LectorOro()
+                        h_o, t_o = h, time.time()
+                        o = lo.leer(img_o)
+                        if o is not None:
+                            if e_visto and oro_e is not None and o > oro_e and time.time() - t_venta > 2:
+                                reg.log("venta con la E:", o - oro_e, "de oro (", oro_e, "→", o, ")")
+                                js(api, f"window.onVenta && onVenta({int(o - oro_e)})")
+                                t_venta, e_visto = time.time(), 0.0
+                            oro = o
+                except Exception as e:
+                    reg.log("error leyendo el oro:", e)
+
             # ---- panel de sinergias (si está calibrado), también solo si cambió ----
-            zs = seguir_ventana(cfg.get("sinergias"))
+            zs = alargar_panel(seguir_ventana(cfg.get("sinergias")))
             if zs:
                 try:
                     shot = sct.grab(rect(zs))
@@ -669,6 +742,35 @@ def calibrador():
         sal.flush()
 
 
+def ubicar_ventana(ancho=503, titulo="TFTeardopolis"):
+    """12/12: la ventana arranca pegada a la izquierda, con 503 px de ancho y todo el alto (sin tapar la barra de tareas).
+    Usa el área de trabajo de Windows y descuenta los bordes invisibles de Windows 10 (DwmGetWindowAttribute), así queda
+    justo en el borde. ctypes suelta el GIL, y SWP_ASYNCWINDOWPOS no espera al hilo de la ventana (ver la traba de on_top)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        hwnd = 0
+        for _ in range(100):
+            hwnd = u.FindWindowW(None, titulo)
+            if hwnd:
+                break
+            time.sleep(0.1)
+        if not hwnd:
+            return
+        trab, wr, fr = wintypes.RECT(), wintypes.RECT(), wintypes.RECT()
+        u.SystemParametersInfoW(0x30, 0, ctypes.byref(trab), 0)  # SPI_GETWORKAREA
+        u.GetWindowRect(hwnd, ctypes.byref(wr))
+        l = t = r = b = 0
+        if ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(fr), ctypes.sizeof(fr)) == 0:  # EXTENDED_FRAME_BOUNDS
+            l, t, r, b = fr.left - wr.left, fr.top - wr.top, wr.right - fr.right, wr.bottom - fr.bottom
+        esc = (u.GetDpiForWindow(hwnd) or 96) / 96
+        w = round(ancho * esc)
+        u.SetWindowPos(hwnd, 0, trab.left - l, trab.top - t, w + l + r, (trab.bottom - trab.top) + t + b, 0x4000 | 0x0010 | 0x0004)
+    except Exception:
+        anotar_error("ubicar la ventana")
+
+
 def main():
     if "--calibrador" in sys.argv:
         try:
@@ -701,7 +803,7 @@ def main():
         "TFTeardopolis",
         url=os.path.join(BASE, "ui", "index.html"),
         js_api=api,
-        width=460, height=820,
+        width=503, height=1000, x=0, y=0,
         on_top=True,
         background_color="#0d0e12",
     )
@@ -713,11 +815,20 @@ def main():
             js(api, "window.onEstado && onEstado('error')")
 
     def arrancar():
+        threading.Thread(target=ubicar_ventana, daemon=True).start()
         threading.Thread(target=lector_seguro, daemon=True).start()
         # el calibrador se abre ya (queda esperando) para que "Calibrar" no tarde
         threading.Thread(target=lambda: api._calibrador(), daemon=True).start()
 
-    webview.start(arrancar)
+    # pywebview 6 arranca en modo privado: al cerrar se borraba el localStorage (lo que tenés, posiciones, preferencias)
+    # y al reabrir la ventana quedaba vacía (9/12). Se guarda en data/ventana.
+    ventana = os.path.join(BASE, "data", "ventana")
+    # al guardar el localStorage también queda la caché de la página: después de actualizar seguía mostrando el app.js /
+    # extra.js viejos (10/12, la tabla de chances sin los niveles nuevos). Se borra la caché al arrancar (lo guardado queda).
+    import shutil
+    for c in ("Cache", "Code Cache", "GPUCache"):
+        shutil.rmtree(os.path.join(ventana, "EBWebView", "Default", c), ignore_errors=True)
+    webview.start(arrancar, private_mode=False, storage_path=ventana)
 
 
 if __name__ == "__main__":

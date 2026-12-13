@@ -93,19 +93,32 @@ class Diccionario:
             if v in nombres or key(v) in self.nombres:
                 self.nombres.setdefault(key(k), self.nombres.get(key(v), v))
         self.corte = corte
+        self.corte_corto = False  # sinergias: "Comp" (cortado por el borde) también vale si es el comienzo de una sola
 
     def reconocer(self, texto):
+        r = self._reconocer(texto)
+        # el OCR confunde la I mayúscula con una l ("lonic S" = Ionic Spark, 9/12): probar con i
+        if not r[0] and re.match(r"\s*l", texto or ""):
+            r = self._reconocer(re.sub(r"^(\s*)l", r"\1i", texto))
+        return r
+
+    def _reconocer(self, texto):
         k = key(texto)
         if k in self.nombres:  # exacto (incluye nombres cortos como "Vi")
             return self.nombres[k], 1.0
         if len(k) < 4:
             return None, 0.0
         m = difflib.get_close_matches(k, self.nombres.keys(), n=1, cutoff=self.corte)
-        if not m and len(k) >= 5:
+        if not m and len(k) >= (4 if self.corte_corto else 5):
             # nombre cortado por el borde de la zona ("Atacant" → Atacante Veloz): vale si es el comienzo de uno solo
             pre = [n for n in self.nombres if n.startswith(k) or (len(k) >= 6 and n.startswith(k[:-1]))]
             if len({self.nombres[n] for n in pre}) == 1:
                 return self.nombres[pre[0]], 0.8
+            # cortado por los dos lados ("Playe" de "Pop Playero"): vale si está adentro de uno solo
+            if self.corte_corto and len(k) >= 5:
+                den = [n for n in self.nombres if k in n]
+                if len({self.nombres[n] for n in den}) == 1:
+                    return self.nombres[den[0]], 0.75
         if not m:
             return None, 0.0
         return self.nombres[m[0]], difflib.SequenceMatcher(None, k, m[0]).ratio()
@@ -278,6 +291,7 @@ class LectorSinergias:
         self.ocr = Motor.get()
         traits, alias = rasgos_conocidos(datos)
         self.dic = Diccionario(sorted(traits), alias, corte=0.75)
+        self.dic.corte_corto = True
 
     def leer(self, img):
         """Devuelve {sinergia: cantidad}. Además deja en self.iconos el ícono de cada sinergia
@@ -296,12 +310,14 @@ class LectorSinergias:
         for c, texto, _conf in self.ocr(arr):
             x0, y0, x1, y1 = _caja(c)
             cajas.append((x0, y0, x1, y1, texto.strip()))
-        nombres, numeros = [], []
+        nombres, numeros, raros = [], [], []
         for x0, y0, x1, y1, t in cajas:
             nombre, _ = self.dic.reconocer(re.sub(r"[\d/|★☆*]+", " ", t))
             num = self._contador(t)
             if nombre:  # a veces el OCR junta nombre y número: "Rock 2/4"
                 nombres.append((nombre, x0, y0, y1, num))
+            elif num is None and len(re.sub(r"[^A-Za-zÁÉÍÓÚáéíóúñÑ]", "", t)) >= 4:
+                raros.append((x0, y0, y1))  # un nombre que no conozco (sinergia nueva o sin traducir)
             elif num is not None:
                 numeros.append((x0, x1, (y0 + y1) / 2, num, bool(re.fullmatch(r"\d{1,2}", re.sub(r"\s", "", t)))))
         res = {}
@@ -310,8 +326,10 @@ class LectorSinergias:
         for nombre, x0, y0, y1, num in nombres:
             yc, alto = (y0 + y1) / 2, y1 - y0
             # sinergia activa: número grande a la IZQUIERDA del nombre (ese es el que cuenta)
-            izq = [(abs(ny - yc), n, nx0) for nx0, nx1, ny, n, solo in numeros
-                   if solo and nx1 <= x0 + 2 and x0 - nx1 < alto * 2.5 and abs(ny - yc) < alto * 1.2]
+            # (bien a la altura del nombre: con 1.2 se le pegaba el "5" de la fila de abajo a "Maestro del Ritmo 1/1")
+            # el MÁS PEGADO al nombre (9/12: "83" del ícono, más a la izquierda, daba "Prodigio 8" en vez de 2)
+            izq = sorted([(x0 - nx1, n, nx0) for nx0, nx1, ny, n, solo in numeros
+                          if solo and nx1 <= x0 + 2 and x0 - nx1 < alto * 2.5 and abs(ny - yc) < alto * 0.8])
             # ícono hexagonal: a la izquierda del nombre (o del número grande si está activa),
             # centrado entre el renglón del nombre y el del contador
             xr = (min(izq)[2] if izq else x0) / f - 3
@@ -329,13 +347,25 @@ class LectorSinergias:
                 num = min(cand)[1] if cand else 1
             if 0 < num <= 10:
                 res[nombre] = max(res.get(nombre, 0), num)
+        # "+1" abajo de todo: sinergias que no entran en el panel (inactivas). La ventana lo usa para no descartar
+        # campeones que tienen una de esas
+        ocultas = [int(m.group(1)) for *_c, t in cajas for m in [re.fullmatch(r"\+\s*(\d)", t.replace(" ", ""))] if m]
+        # renglones con un nombre que no reconozco pero con su contador abajo ("Compositor 1/1"): también son sinergias
+        # que la ventana no puede ver → cuentan como escondidas (así no descarta al campeón que la tiene)
+        def tiene_contador(x0, y0, y1):
+            alto = y1 - y0
+            return any(-alto * 0.6 <= ny - (y0 + y1) / 2 <= alto * 2.6 and nx0 >= x0 - alto for nx0, _nx1, ny, _n, _s in numeros)
+        desconocidas = sum(1 for x0, y0, y1 in raros if tiene_contador(x0, y0, y1))
+        if res and (ocultas or desconocidas):
+            res["__ocultas"] = (max(ocultas) if ocultas else 0) + desconocidas
         return res
 
 
 def _contador_txt(t):
     """'1/2' -> 1, '1★/3★' -> 1, '173' / '112' (la barra leída como 7 o 1) -> 1, '12' -> 1, '3' -> 3."""
     t = re.sub(r"[\s★☆*•]+", "", t)
-    m = re.search(r"(\d{1,2})[/|\\Il](\d{1,2})", t)
+    t = re.sub(r"(?<![A-Za-z])[iIl](?=[/|])", "1", t)  # "i/1", "i/" = "1/1" (el 1 leído como i)
+    m = re.search(r"(\d{1,2})[/|\\Il](\d{1,2})", t) or re.fullmatch(r"(\d)[/|]", t)
     if m:
         return int(m.group(1))
     if re.search(r"[A-Za-z]{3,}", t):
@@ -352,6 +382,31 @@ def _contador_txt(t):
 
 
 LectorSinergias._contador = staticmethod(_contador_txt)
+
+
+class LectorOro:
+    """El oro de abajo, en el medio (al lado de la monedita). Sirve para saber cuánto te dieron por una venta con la E
+    (10/12: vender con E no muestra el cartel sobre la tienda y la app seguía con Olaf / Taric vendidos)."""
+    # parte de adentro de la ventana del juego, sin la monedita (la leía como 0 / 8). Probado en 3 capturas (0, 3, 9)
+    X0, X1, Y0, Y1 = 0.527, 0.571, 0.812, 0.85
+
+    def __init__(self):
+        self.ocr = Motor.get()
+
+    @classmethod
+    def zona(cls, juego):
+        x, y, w, h = juego
+        return {"left": round(x + w * cls.X0), "top": round(y + h * cls.Y0),
+                "width": max(8, round(w * (cls.X1 - cls.X0))), "height": max(8, round(h * (cls.Y1 - cls.Y0)))}
+
+    def leer(self, img):
+        from PIL import Image
+        w, h = img.size
+        img = img.convert("RGB").resize((w * 3, h * 3), Image.LANCZOS)
+        ts = [re.sub(r"\s", "", t) for _c, t, _ in self.ocr(np.asarray(img))]
+        ts = [t.replace("O", "0").replace("o", "0") for t in ts]
+        nums = [int(t) for t in ts if re.fullmatch(r"\d{1,3}", t)]
+        return nums[0] if len(nums) == 1 else None
 
 
 class Estabilizador:

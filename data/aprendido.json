@@ -5,11 +5,15 @@
   "Manager": "Representante",
   "Goth": "Gótico",
   "Beat Master": "Maestro del Ritmo",
-  "Record Mogul": "Magnate Discográfico"
+  "Record Mogul": "Magnate Discográfico",
+  "Composer": "Compositor",
+  "Indie": "Estrella emergente",
+  "Melodic Heart": "Corazón Melódico"
  },
  "pend": {
   "Guardaespaldas|Guarda": 1,
   "Melodic Heart|Corazón Me": 1,
-  "Indie|Estrella emergente": 1
+  "Indie|Estrella emergente": 1,
+  "One Monster Band|Monstruo": 1
  }
 }

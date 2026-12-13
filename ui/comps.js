@@ -1,55 +1,11 @@
-// Comps del Set 19 (parche 19.1b), juntadas de varias páginas el 4/12/2026:
+// Comps del Set 19, juntadas de varias páginas el 4/12/2026 (actualizadas el 13/12/2026 con OP.GG, seemeta, MetaTFT y emblemcomp: si la comp está en OP.GG, el tier sale de OP.GG):
 //   OP.GG y MetaTFT (tus capturas), seemeta.com y emblemcomp.gg.
 // Además, el helper arma solo las comps "por sinergia" con los datos del juego.
 // carries = orden de prioridad de ítems. threeStar = unidades a llevar a 3 estrellas.
 // Podés agregar las tuyas con el mismo formato.
 // versión del juego de estos datos (se muestra chiquito arriba de las comps). Cambiarla al actualizar las comps.
-window.PARCHE = { set: 19, v: "19.1b", fecha: "5/12/2026" };
+window.PARCHE = { set: 19, v: "19.1c", fecha: "13/12/2026" };
 window.COMPS = [
- {
-  "name": "Golpeveloz Renekton",
-  "tier": "OP",
-  "diff": "Fácil",
-  "plan": "Lv 6",
-  "units": [
-   "Renekton",
-   "Ashe",
-   "Jax",
-   "Zac",
-   "Galio",
-   "Bardo",
-   "K'Sante",
-   "Vi"
-  ],
-  "carries": [
-   "Renekton",
-   "Ashe",
-   "Jax"
-  ],
-  "src": "OP.GG"
- },
- {
-  "name": "Ionic Spark Annie",
-  "tier": "OP",
-  "diff": "Fácil",
-  "plan": "Lv 6",
-  "units": [
-   "Annie",
-   "Tibbers",
-   "Gwen",
-   "Shyvana",
-   "Aurora",
-   "K'Sante",
-   "Lux",
-   "Elise"
-  ],
-  "carries": [
-   "Annie",
-   "Tibbers",
-   "Gwen"
-  ],
-  "src": "OP.GG"
- },
  {
   "name": "HEARTSTEEL Ahri/Alune",
   "tier": "S",
@@ -120,61 +76,6 @@ window.COMPS = [
   "src": "OP.GG"
  },
  {
-  "name": "Verdugo Viego",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Reroll 7",
-  "units": [
-   "Viego",
-   "Briar",
-   "Amumu",
-   "Yone",
-   "Garen",
-   "Yasuo",
-   "Camille",
-   "Kayn"
-  ],
-  "carries": [
-   "Viego",
-   "Briar",
-   "Amumu"
-  ],
-  "threeStar": [
-   "Viego",
-   "Briar",
-   "Amumu"
-  ],
-  "src": "MetaTFT"
- },
- {
-  "name": "K/DA Seraphine/Neeko",
-  "tier": "S",
-  "diff": "Fácil",
-  "plan": "Reroll 5",
-  "units": [
-   "Seraphine",
-   "Neeko",
-   "Gragas",
-   "Lillia",
-   "Akali",
-   "Leona",
-   "Ekko",
-   "Evelynn"
-  ],
-  "carries": [
-   "Seraphine",
-   "Neeko",
-   "Gragas"
-  ],
-  "threeStar": [
-   "Seraphine",
-   "Neeko",
-   "Gragas",
-   "Lillia"
-  ],
-  "src": "MetaTFT"
- },
- {
   "name": "Coloso Ashe",
   "tier": "S",
   "diff": "Fácil",
@@ -184,10 +85,10 @@ window.COMPS = [
    "Annie",
    "Lulu",
    "Taric",
+   "Yorick",
    "Zac",
    "Syndra",
-   "Ziggs",
-   "Yorick"
+   "Ziggs"
   ],
   "carries": [
    "Ashe",
@@ -201,27 +102,6 @@ window.COMPS = [
    "Taric"
   ],
   "src": "MetaTFT"
- },
- {
-  "name": "Trickshot Vayne",
-  "tier": "S",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Vayne",
-   "Twisted Fate",
-   "Zac",
-   "Olaf",
-   "Gnar",
-   "Braum",
-   "Draven",
-   "Yorick",
-   "Pyke"
-  ],
-  "carries": [
-   "Vayne"
-  ],
-  "src": "seemeta"
  },
  {
   "name": "Classical Jhin",
@@ -245,8 +125,118 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "Hyperpop Ziggs & Seraphine",
+  "name": "Choreographer Ahri & Alune",
   "tier": "S",
+  "diff": "Difícil",
+  "plan": "Nivel 8 rápido",
+  "units": [
+   "Ahri",
+   "Alune",
+   "Garen",
+   "Viego",
+   "Malzahar",
+   "K'Sante",
+   "Yone",
+   "Leona",
+   "Dr. Mundo"
+  ],
+  "carries": [
+   "Ahri"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Jazz Jinx",
+  "tier": "S",
+  "diff": "Difícil",
+  "plan": "Nivel 8 rápido",
+  "units": [
+   "Jinx",
+   "Yuumi",
+   "Shyvana",
+   "Lucian",
+   "Annie",
+   "Galio",
+   "Braum",
+   "Mel",
+   "Smeech"
+  ],
+  "carries": [
+   "Jinx"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Slayer Viego",
+  "tier": "S",
+  "diff": "Fácil",
+  "plan": "Reroll lento",
+  "units": [
+   "Viego",
+   "Briar",
+   "Amumu",
+   "Kayn",
+   "Camille",
+   "Yone",
+   "Yasuo",
+   "Garen",
+   "Nidalee"
+  ],
+  "carries": [
+   "Viego"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Verdugo Viego",
+  "tier": "A",
+  "diff": "Media",
+  "plan": "Reroll 7",
+  "units": [
+   "Viego",
+   "Amumu",
+   "Briar",
+   "Yasuo",
+   "Yone",
+   "Camille",
+   "Kayn"
+  ],
+  "carries": [
+   "Viego",
+   "Briar",
+   "Amumu"
+  ],
+  "threeStar": [
+   "Viego",
+   "Briar",
+   "Amumu"
+  ],
+  "src": "MetaTFT"
+ },
+ {
+  "name": "Trickshot Vayne",
+  "tier": "A",
+  "diff": "Difícil",
+  "plan": "Nivel 8 rápido",
+  "units": [
+   "Vayne",
+   "Graves",
+   "Zac",
+   "Taric",
+   "Olaf",
+   "Gnar",
+   "Yorick",
+   "Twisted Fate",
+   "Pyke"
+  ],
+  "carries": [
+   "Vayne"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Hyperpop Ziggs & Seraphine",
+  "tier": "A",
   "diff": "Fácil",
   "plan": "Hyper roll",
   "units": [
@@ -266,40 +256,82 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "Choreographer Ahri & Alune",
-  "tier": "S",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
+  "name": "Swiftstriker Ashe",
+  "tier": "A",
+  "diff": "Fácil",
+  "plan": "Reroll lento",
   "units": [
-   "Ahri",
-   "Alune",
-   "Viego",
-   "Malzahar",
+   "Ashe",
+   "Renekton",
+   "Jax",
+   "Taric",
+   "Bardo",
    "K'Sante",
-   "Leona",
-   "Garen",
-   "Nidalee",
-   "Dr. Mundo"
+   "Galio",
+   "Zac",
+   "Vi"
   ],
   "carries": [
-   "Ahri"
+   "Ashe"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Bodyguard Jax",
+  "tier": "A",
+  "diff": "Fácil",
+  "plan": "Reroll lento",
+  "units": [
+   "Jax",
+   "Seraphine",
+   "Nasus",
+   "Lillia",
+   "Kennen",
+   "Renata Glasc",
+   "K'Sante",
+   "Leona",
+   "Vi"
+  ],
+  "carries": [
+   "Jax"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Swiftstriker Kayle",
+  "tier": "A",
+  "diff": "Media",
+  "plan": "Estándar",
+  "units": [
+   "Kayle",
+   "Mel",
+   "Yorick",
+   "Olaf",
+   "Swain",
+   "Galio",
+   "Bardo",
+   "Locke",
+   "Smeech"
+  ],
+  "carries": [
+   "Kayle"
   ],
   "src": "seemeta"
  },
  {
   "name": "Beach Pop Taliyah",
-  "tier": "A",
+  "tier": "B",
   "diff": "Difícil",
   "plan": "Nivel 8 rápido",
   "units": [
-   "Taliyah",
    "Graves",
-   "Yuumi",
+   "Taliyah",
+   "Zac",
+   "Zoe",
    "Taric",
    "Renekton",
    "Illaoi",
-   "Syndra",
-   "Zac",
+   "Yuumi",
    "Pyke"
   ],
   "carries": [
@@ -308,29 +340,8 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "Jazz Jinx",
-  "tier": "A",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Jinx",
-   "Mel",
-   "Shyvana",
-   "Lucian",
-   "Annie",
-   "Galio",
-   "Braum",
-   "Yuumi",
-   "Smeech"
-  ],
-  "carries": [
-   "Jinx"
-  ],
-  "src": "seemeta"
- },
- {
   "name": "Swiftstriker Zeri",
-  "tier": "A",
+  "tier": "B",
   "diff": "Difícil",
   "plan": "Nivel 8 rápido",
   "units": [
@@ -351,7 +362,7 @@ window.COMPS = [
  },
  {
   "name": "Choreographer Ahri & Mel",
-  "tier": "A",
+  "tier": "B",
   "diff": "Media",
   "plan": "Estándar",
   "units": [
@@ -371,48 +382,6 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "Swiftstriker Ashe",
-  "tier": "A",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Ashe",
-   "Renekton",
-   "Jax",
-   "Bardo",
-   "K'Sante",
-   "Galio",
-   "Zac",
-   "Zeri",
-   "Vi"
-  ],
-  "carries": [
-   "Ashe"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Slayer Viego",
-  "tier": "A",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Viego",
-   "Briar",
-   "Amumu",
-   "Kayn",
-   "Camille",
-   "Yone",
-   "Yasuo",
-   "Garen",
-   "Aphelios"
-  ],
-  "carries": [
-   "Viego"
-  ],
-  "src": "seemeta"
- },
- {
   "name": "Prodigy Malzahar",
   "tier": "B",
   "diff": "Fácil",
@@ -425,7 +394,7 @@ window.COMPS = [
    "Lux",
    "Braum",
    "Amumu",
-   "Dr. Mundo",
+   "Leona",
    "Baron Nashor"
   ],
   "carries": [
@@ -476,86 +445,64 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "Jazz Zeri",
+  "name": "Rock Aurora",
   "tier": "B",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
+  "diff": "Media",
+  "plan": "Estándar",
   "units": [
-   "Zeri",
-   "Vladimir",
-   "Rell",
-   "Nasus",
+   "Aurora",
+   "Mel",
+   "Locke",
    "Swain",
-   "K'Sante",
    "Galio",
    "Bardo",
-   "Smeech"
+   "Alistar",
+   "Rell",
+   "Pyke"
   ],
   "carries": [
-   "Zeri"
+   "Aurora"
   ],
   "src": "seemeta"
  },
  {
-  "name": "Gu Feng Xayah",
+  "name": "Ionic Spark Annie",
   "tier": "B",
+  "diff": "Media",
+  "plan": "Reroll 6",
+  "units": [
+   "Annie",
+   "Aurora",
+   "Elise",
+   "Gwen",
+   "K'Sante",
+   "Lux",
+   "Shyvana",
+   "Tibbers"
+  ],
+  "carries": [
+   "Annie"
+  ],
+  "src": "emblemcomp"
+ },
+ {
+  "name": "Gu Feng Xayah",
+  "tier": "C",
   "diff": "Difícil",
   "plan": "Nivel 8 rápido",
   "units": [
    "Xayah",
+   "Lee Sin",
    "Janna",
-   "Wukong",
    "K'Sante",
    "Leona",
    "Alune",
+   "Wukong",
    "Miss Fortune",
-   "Dr. Mundo",
-   "Lee Sin"
+   "Dr. Mundo"
   ],
   "carries": [
    "Xayah"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Juggernaut Karthus",
-  "tier": "B",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Karthus",
-   "Olaf",
-   "Taric",
-   "Gragas",
-   "Annie",
-   "Braum",
-   "Yorick",
-   "Zac",
-   "Vi"
-  ],
-  "carries": [
-   "Karthus"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Bodyguard Jax",
-  "tier": "B",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Jax",
-   "Renata Glasc",
-   "Nasus",
-   "Lillia",
-   "Kennen",
-   "K'Sante",
-   "Garen",
-   "Leona",
-   "Vi"
-  ],
-  "carries": [
-   "Jax"
   ],
   "src": "seemeta"
  },
@@ -587,38 +534,17 @@ window.COMPS = [
   "plan": "Reroll lento",
   "units": [
    "Draven",
-   "Viego",
-   "Braum",
-   "Gnar",
    "Kai'Sa",
+   "Braum",
+   "Olaf",
+   "Gnar",
+   "Viego",
    "Yone",
-   "Garen",
    "Yorick",
    "Twisted Fate"
   ],
   "carries": [
    "Draven"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Swiftstriker Kayle",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Kayle",
-   "Yorick",
-   "Olaf",
-   "Swain",
-   "Galio",
-   "Bardo",
-   "Locke",
-   "Mel",
-   "Pyke"
-  ],
-  "carries": [
-   "Kayle"
   ],
   "src": "seemeta"
  },
@@ -633,34 +559,13 @@ window.COMPS = [
    "Akali",
    "Lillia",
    "Gragas",
-   "Evelynn",
    "Ekko",
    "Kai'Sa",
+   "Evelynn",
    "Leona"
   ],
   "carries": [
    "Neeko"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Beach Pop Graves",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Graves",
-   "Taliyah",
-   "Zac",
-   "Zoe",
-   "Taric",
-   "Renekton",
-   "Ashe",
-   "Syndra",
-   "Swain"
-  ],
-  "carries": [
-   "Graves"
   ],
   "src": "seemeta"
  },
@@ -671,59 +576,17 @@ window.COMPS = [
   "plan": "Estándar",
   "units": [
    "Graves",
-   "Pyke",
    "Aurora",
+   "Pyke",
    "Taric",
+   "Samira",
    "Qiyana",
    "Evelynn",
    "Yorick",
-   "Zac",
-   "Vi"
+   "Zac"
   ],
   "carries": [
    "Graves"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Rock Aurora",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Aurora",
-   "Locke",
-   "Pyke",
-   "Swain",
-   "Galio",
-   "Bardo",
-   "Mel",
-   "Alistar",
-   "Rell"
-  ],
-  "carries": [
-   "Aurora"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Encore Ezreal",
-  "tier": "C",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Ezreal",
-   "Lucian",
-   "Nasus",
-   "Sett",
-   "Illaoi",
-   "Galio",
-   "K'Sante",
-   "Yuumi",
-   "Jhin"
-  ],
-  "carries": [
-   "Ezreal"
   ],
   "src": "seemeta"
  },
@@ -749,81 +612,128 @@ window.COMPS = [
   "src": "seemeta"
  },
  {
-  "name": "R&B Bard",
+  "name": "Verdugo Yone",
   "tier": "C",
+  "diff": "Media",
+  "plan": "Estándar",
+  "units": [
+   "Yone",
+   "Yasuo",
+   "Viego",
+   "Kayn",
+   "Katarina",
+   "Briar",
+   "K'Sante",
+   "Nidalee",
+   "Aphelios"
+  ],
+  "carries": [
+   "Yone"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Pop Playero Aurora",
+  "tier": "C",
+  "diff": "Media",
+  "plan": "Nivel 8 rápido",
+  "units": [
+   "Aurora",
+   "Graves",
+   "Zac",
+   "Shyvana",
+   "Taliyah",
+   "Annie",
+   "Renekton",
+   "Zoe"
+  ],
+  "carries": [
+   "Aurora"
+  ],
+  "src": "MetaTFT"
+ },
+ {
+  "name": "Jazz Zeri",
+  "tier": "D",
+  "diff": "Difícil",
+  "plan": "Nivel 8 rápido",
+  "units": [
+   "Zeri",
+   "Vladimir",
+   "Rell",
+   "Nasus",
+   "Swain",
+   "K'Sante",
+   "Galio",
+   "Bardo",
+   "Smeech"
+  ],
+  "carries": [
+   "Zeri"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Juggernaut Karthus",
+  "tier": "D",
+  "diff": "Fácil",
+  "plan": "Reroll lento",
+  "units": [
+   "Karthus",
+   "Olaf",
+   "Zac",
+   "Taric",
+   "Annie",
+   "Braum",
+   "Yorick",
+   "Graves",
+   "Vi"
+  ],
+  "carries": [
+   "Karthus"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "Encore Ezreal",
+  "tier": "D",
+  "diff": "Fácil",
+  "plan": "Reroll lento",
+  "units": [
+   "Ezreal",
+   "Lucian",
+   "Nasus",
+   "Sett",
+   "Illaoi",
+   "Galio",
+   "K'Sante",
+   "Yuumi",
+   "Jhin"
+  ],
+  "carries": [
+   "Ezreal"
+  ],
+  "src": "seemeta"
+ },
+ {
+  "name": "R&B Bard",
+  "tier": "D",
   "diff": "Fácil",
   "plan": "Reroll lento",
   "units": [
    "Bardo",
    "Mel",
    "Amumu",
+   "Lucian",
    "Jax",
    "Swain",
    "K'Sante",
    "Galio",
-   "Vi",
-   "Rell"
+   "Vi"
   ],
   "carries": [
    "Bardo"
   ],
   "src": "seemeta"
- },
- {
-  "name": "Hyperpop Ziggs & Kobuko",
-  "tier": "C",
-  "diff": "Fácil",
-  "plan": "Hyper roll",
-  "units": [
-   "Ziggs",
-   "Kobuko",
-   "Yunara",
-   "Elise",
-   "Tristana",
-   "Lulu",
-   "Swain",
-   "Shyvana",
-   "Teemo"
-  ],
-  "carries": [
-   "Ziggs"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Bodyguard Renata Glasc",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Renata Glasc",
-   "K'Sante",
-   "Jax",
-   "Nasus",
-   "Garen",
-   "Leona"
-  ],
-  "carries": [
-   "Renata Glasc"
-  ],
-  "src": "emblemcomp"
- },
- {
-  "name": "Beach Pop Renekton",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Ashe",
-   "Graves",
-   "Zac",
-   "Renekton",
-   "Swain",
-   "Syndra"
-  ],
-  "carries": [
-   "Ashe"
-  ],
-  "src": "emblemcomp"
  }
 ];

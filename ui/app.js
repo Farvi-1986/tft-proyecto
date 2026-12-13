@@ -57,7 +57,7 @@ function tile(n, o = {}) {
   return `<div class="t ${o.big ? "g " : ""}${ul ? "ul " : ""}${o.cls || ""}" ${o.attr || ""} style="--cc:var(--c${cost(n)})" data-tip="${esc(pretty(n))}">
     ${o.stars ? `<span class="st">${"★".repeat(o.stars)}</span>` : ""}
     <div class="p">${esc(mono(n))}<img src="${esc(icono(n))}" alt="" loading="lazy" onerror="this.remove()"></div>
-    ${o.k ? `<span class="k">${o.k}</span>` : ""}${o.lock ? `<span class="lk"></span>` : ul ? `<span class="lk u"></span>` : ""}
+    ${o.k ? `<span class="k">${o.k}</span>` : ""}${o.mk ? `<span class="mks">${o.mk.map(m => `<i class="mk ${m}">${{ fijo: "✓", tmp: "−", nvo: "+" }[m]}</i>`).join("")}</span>` : ""}${o.lock ? `<span class="lk"></span>` : ul ? `<span class="lk u"></span>` : ""}
     ${o.cnt ? `<span class="cnt">${o.cnt}</span>` : `<span class="ok"></span>`}
     <span class="n">${esc(pretty(n))}</span>${rasgos}</div>`;
 }
@@ -71,9 +71,17 @@ function contar(units) {
   for (const u of units) for (const t of traitsOf(u)) c[t] = (c[t] || 0) + 1;
   return c;
 }
-function inferirTablero(T) {
-  const tk = new Set(Object.keys(T));
-  const cand = owned().filter(u => traitsOf(u).length && traitsOf(u).every(t => tk.has(t))).slice(0, 14);
+function inferirTablero(T0) {
+  const tk = new Set(Object.keys(T0));
+  // "+1" abajo del panel (9/12): hay sinergias inactivas que no se ven. Cada una es un comodín "__oc": un campeón con
+  // UNA sinergia que no está en el panel puede estar igual (antes Annie, con Ionic Spark sin leer, nunca entraba)
+  const oc = S.ocultas || 0, T = oc ? { ...T0, __oc: oc } : T0;
+  // "Collab" cambia de campeones cada partida y el panel a veces no la muestra: si no está, no descarta a nadie
+  // (antes Gnar con Collab no entraba nunca al tablero: 8/12, el usuario vio que no tomaba lo que ponía)
+  const trs0 = n => traitsOf(n).filter(t => t !== "Collab" || tk.has("Collab"));
+  const trs = n => { const ts = trs0(n).map(t => tk.has(t) ? t : "__oc"); return ts.filter(t => t === "__oc").length > 1 ? ["__no"] : ts; };
+  const contar = us => { const c = {}; for (const u of us) for (const t of trs(u)) c[t] = (c[t] || 0) + 1; return c; };
+  const cand = owned().filter(u => trs(u).length && trs(u).every(t => T[t] > 0)).slice(0, 14);
   let best = [], bestScore = -1;
   // Campeones con las MISMAS sinergias (Kayn y Yone: Heartsteel + Fulminador) dan el mismo panel: no hay forma de
   // saber cuál está en el tablero. Desempate: el que elegiste vos ("Es X") > el más fuerte (estrellas, costo) > el que ya estaba.
@@ -83,11 +91,14 @@ function inferirTablero(T) {
     const sub = cand.filter((_, i) => m & (1 << i));
     const c = contar(sub);
     if (Object.entries(c).some(([t, v]) => v > (T[t] || 0))) continue;
-    const sc = Object.values(c).reduce((a, b) => a + b, 0) * 10 + sub.length + sub.reduce((a, n) => a + peso(n), 0) / 4000;
+    const sc = Object.entries(c).reduce((a, [t, v]) => a + (t === "__oc" ? 0 : v), 0) * 10 + sub.length + sub.reduce((a, n) => a + peso(n), 0) / 4000;
     if (sc > bestScore) { bestScore = sc; best = sub; }
   }
   const used = contar(best), R = {};
   for (const [t, v] of Object.entries(T)) if (v - (used[t] || 0) > 0) R[t] = v - (used[t] || 0);
+  // K/DA cuenta ESTRELLAS ("2★/3★"), no campeones: con Neeko 2★ el panel dice 2 y no falta nadie. Si ya hay uno en el
+  // tablero no se buscan más para "explicarla" (10/12: metía a Gragas en lugar de Ekko)
+  for (const t of Object.keys(R)) if (/^k\/?da$/i.test(t) && used[t]) delete R[t];
   // Lo que sobra lo explican unidades que no compraste en la tienda (la gratis de la 1-1, aumentos que dan
   // campeones, carrusel, orbes). Buscamos las que expliquen lo MÁS posible del resto, aunque no cierre exacto
   // (ej. "Collab" cambia de campeones cada partida y puede quedar sin explicar).
@@ -95,25 +106,29 @@ function inferirTablero(T) {
   if (Object.keys(R).length) {
     const mine = new Set(owned()), antes = new Set(S.detected);
     // sin desbloqueables, salvo que ya estén desbloqueados: los viste en tu tienda, los compraste o ya los había detectado
-    const libre = n => !S.veto?.has(n) && (!info(n).u || antes.has(n) || S.vistos?.has(n) || S.compraT?.[n]);
-    const pool = Object.keys(D.champs).filter(n => !mine.has(n) && libre(n) && traitsOf(n).length && traitsOf(n).every(t => R[t] > 0))
-      .sort((a, b) => antes.has(b) - antes.has(a) || traitsOf(b).length - traitsOf(a).length || cost(a) - cost(b));
-    const total = Object.values(R).reduce((a, b) => a + b, 0), maxU = Math.max(0, 10 - best.length);
+    // los desbloqueables también: un aumento te los puede dar aunque no estén libres (10/12, Renata = Coreografía + Sinfonía).
+    // Van al final y solo entran si explican MÁS que los libres (en empate gana el libre)
+    const libre = n => !info(n).u || antes.has(n) || S.vistos?.has(n) || S.compraT?.[n];
+    const pool = Object.keys(D.champs).filter(n => !mine.has(n) && !S.veto?.has(n) && trs(n).length && trs(n).every(t => R[t] > 0))
+      .sort((a, b) => libre(b) - libre(a) || antes.has(b) - antes.has(a) || trs(b).length - trs(a).length || cost(a) - cost(b));
+    const total = Object.entries(R).reduce((a, [t, v]) => a + (t === "__oc" ? 0 : v), 0), maxU = Math.max(0, 10 - best.length);
     const rem = { ...R }, combo = [];
     let mejor = { pts: 0, combo: [], ant: 0, sc: 0 }, pasos = 0;
     // explicado (más) > unidades (menos) > ya detectadas antes (más: no cambia a cada rato) > más baratas
-    const mejorQue = (pts, ant, sc) => pts > mejor.pts || (pts === mejor.pts && (combo.length < mejor.combo.length ||
-      (combo.length === mejor.combo.length && (ant > mejor.ant || (ant === mejor.ant && sc < mejor.sc)))));
+    // un desbloqueable cuenta como 2 unidades: con lo mismo explicado, ganan los libres
+    const largo = l => l.length + l.filter(n => !libre(n)).length;
+    const mejorQue = (pts, ant, sc) => { const a = largo(combo), b = largo(mejor.combo); return pts > mejor.pts || (pts === mejor.pts && (a < b ||
+      (a === b && (ant > mejor.ant || (ant === mejor.ant && sc < mejor.sc))))); };
     const probar = (start, pts, ant, sc) => {
       if (++pasos > 300000) return;
       if (pts && mejorQue(pts, ant, sc)) mejor = { pts, combo: combo.slice(), ant, sc };
       if (pts === total || combo.length >= maxU) return;
       if (mejor.pts === total && combo.length + 1 > mejor.combo.length) return; // ya hay una exacta más corta
       for (let i = start; i < pool.length; i++) {
-        const n = pool[i], ts = traitsOf(n);
+        const n = pool[i], ts = trs(n);
         if (ts.some(t => !(rem[t] > 0))) continue;
         ts.forEach(t => rem[t]--); combo.push(n);
-        probar(i + 1, pts + ts.length, ant + (antes.has(n) ? 1 : 0), sc + cost(n));
+        probar(i + 1, pts + ts.filter(t => t !== "__oc").length, ant + (antes.has(n) ? 1 : 0), sc + cost(n));
         combo.pop(); ts.forEach(t => rem[t]++);
         if (pasos > 300000) return;
       }
@@ -133,18 +148,20 @@ function inferirTablero(T) {
 let WEB = null;
 function compsWeb() {
   if (WEB) return WEB;
-  const base = (window.COMPS || []).map(c => ({ ...c, units: [...new Set(c.units.map(pretty))], carries: (c.carries || []).map(pretty), threeStar: (c.threeStar || []).map(pretty), locked: (c.locked || []).map(pretty), tipo: "web" }));
+  const base = (window.COMPS || []).map(c => ({ ...c, units: [...new Set(c.units.map(pretty))], carries: [...new Set((c.carries || []).map(pretty))], threeStar: (c.threeStar || []).map(pretty), locked: (c.locked || []).map(pretty), tipo: "web" }));
   const O = (window.OPGG && window.OPGG.comps) || [], usados = new Set();
   const jac = (a, b) => { const A = new Set(a), B = new Set(b); let n = 0; for (const x of A) if (B.has(x)) n++; return n / new Set([...A, ...B]).size; };
   for (const c of base) {
     let m = O.find(o => !usados.has(o.id) && key(o.name) === key(c.name)), mj = 0;
     if (!m) for (const o of O) { if (usados.has(o.id)) continue; const j = jac(c.units, o.units.map(pretty)); if (j > mj) { mj = j; m = o; } }
-    if (m && (key(m.name) === key(c.name) || mj >= 0.55)) { usados.add(m.id); c.og = m; }
+    // con OP.GG, el tier es el de OP.GG (el de comps.js queda viejo cuando cambia el parche)
+    if (m && (key(m.name) === key(c.name) || mj >= 0.55)) { usados.add(m.id); c.og = m; if (m.tier) c.tier = m.tier; }
   }
   // OP.GG a veces trae la misma comp dos veces (y con una unidad repetida): una sola, sin repetidas
-  for (const o of O) if (!usados.has(o.id) && !base.some(c => key(c.name) === key(o.name))) base.push({ name: o.name, tier: o.tier || "B", diff: ["", "Fácil", "Media", "Difícil"][o.diff] || "",
+  const nomUsados = new Set(O.filter(o => usados.has(o.id)).map(o => key(o.name)));
+  for (const o of O) if (!usados.has(o.id) && !nomUsados.has(key(o.name)) && !base.some(c => key(c.name) === key(o.name))) base.push({ name: o.name, tier: o.tier || "B", diff: ["", "Fácil", "Media", "Difícil"][o.diff] || "",
     plan: o.reroll ? `Reroll ${o.level}` : `Nivel ${o.level} rápido`, nivel9: o.level >= 9 && !o.reroll, units: [...new Set(o.units.map(pretty))],
-    carries: o.carries.slice(0, 3).map(pretty), src: "OP.GG", tipo: "web", og: o });
+    carries: [...new Set(o.carries.map(pretty))].slice(0, 3), src: "OP.GG", tipo: "web", og: o });
   return (WEB = base);
 }
 function compsSinergia(units) {
@@ -165,11 +182,16 @@ function analizar() {
   S.propia = nSel() ? armarPorSinergias(S.elegidos, S.nivel) : null;
   let list = [...(S.propia ? [S.propia] : []), ...compsWeb(), ...(mine.length ? compsSinergia(mine) : [])].map(c => {
     const own = c.units.filter(u => ok.has(key(u)));
-    return { ...c, own, miss: c.units.filter(u => !ok.has(key(u))) };
+    // cuánto encaja: cada unidad 1 + los carries que ya tenés (el principal 1,5, los otros 0,75) + sus copias de más.
+    // Así pesa más tener al carry de la comp que unidades de relleno que comparten muchas (Nasus, K'Sante...)
+    const cs = (c.carries || []).map(pretty), pts = own.length + own.reduce((a, u) => { const i = cs.indexOf(pretty(u));
+      return a + (i < 0 ? 0 : (i === 0 ? 1.5 : .75) + Math.min(2, ((S.copies[pretty(u)] || 1) - 1) / 3)); }, 0);
+    return { ...c, own, pts, miss: c.units.filter(u => !ok.has(key(u))) };
   });
   const todas = list;
-  if (mine.length) list = list.filter(c => c.own.length || c.tipo === "propia");
-  list.sort((a, b) => b.own.length - a.own.length || (a.tipo === b.tipo ? 0 : a.tipo === "web" ? -1 : 1) || (TIER[a.tier] ?? 9) - (TIER[b.tier] ?? 9) || b.own.length / b.units.length - a.own.length / a.units.length);
+  // con campeones ya NO se esconden las comps que no usan ninguno: van abajo, en "Otras comps" (el amigo soltó la
+  // comp para pasarse a otra y no la encontraba, ni con la lupita)
+  list.sort((a, b) => b.pts - a.pts || b.own.length - a.own.length || (a.tipo === b.tipo ? 0 : a.tipo === "web" ? -1 : 1) || (TIER[a.tier] ?? 9) - (TIER[b.tier] ?? 9) || b.own.length / b.units.length - a.own.length / a.units.length);
   list = list.filter(c => c.tipo !== "propia"); // la propia solo se usa si la elegís
   const top = list.filter(c => c.tipo === "web").slice(0, 8);
   const freq = {};
@@ -186,7 +208,7 @@ function analizar() {
   // la sugerida no salta de comp por una compra: solo cambia si otra te sirve claramente más (2+ unidades más)
   if (!fija && mine.length) {
     const mejor = list.find(c => c.tipo === "web") || list[0], antes = S.sugAnt && list.find(c => c.name === S.sugAnt);
-    fija = antes && mejor && antes.own.length >= mejor.own.length - 1 ? antes : mejor;
+    fija = antes && mejor && antes.pts > mejor.pts - 2 ? antes : mejor;
     S.sugAnt = fija?.name;
   }
   if (fija) {
@@ -265,7 +287,16 @@ function render() {
       <span class="nm">${esc(pretty(n))}</span></div>`; };
   $("bench").className = "banca9";
   const slots = S.posJuego?.b || [];
-  if (slots.length === bench.length && bench.length) {   // el juego dice qué casilleros de la banca están ocupados
+  // unidades en la banca que no salieron de la tienda (aumentos, orbes, regalos): el juego tiene más casilleros ocupados
+  // que los que conozco → "?" en los que sobran; tocándolo decís quién es (buscador de "Agregar campeón")
+  const bj = conSyn && S.bancaJ && Date.now() - S.bancaJ.t < 15000 ? S.bancaJ.b : null;
+  const nq = bj ? Math.min(9 - bench.length, bj.length - bench.length) : 0;
+  const preg = `<div class="cas quien" data-quien="1" title="Hay una unidad en tu banca que no vi comprar (aumento, orbe…). Tocá y decime quién es."><span>?</span></div>`;
+  if (nq > 0) {
+    const cas = Array(9).fill(`<div class="cas"></div>`), lug = bj.slice().sort((a, b) => a - b);
+    [...bench.map(casillero), ...Array(nq).fill(preg)].forEach((h, i) => { cas[lug[i] ?? i] = h; });
+    $("bench").innerHTML = cas.join("");
+  } else if (slots.length === bench.length && bench.length) {   // el juego dice qué casilleros de la banca están ocupados
     const cas = Array(9).fill(`<div class="cas"></div>`);
     bench.forEach((u, i) => { cas[slots[i]] = casillero(u); });
     $("bench").innerHTML = cas.join("");
@@ -274,7 +305,12 @@ function render() {
   // sinergias activas
   const syn = Object.entries(S.syn || {}).sort((a, b) => b[1] - a[1]);
   $("synL").hidden = $("syn").hidden = !syn.length;
-  $("syn").innerHTML = syn.map(([t, v]) => `<span class="syn">${iconoRasgo(t)}${esc(t)} <b>${v}</b></span>`).join("");
+  // activas (llegan a su primer corte) y abajo, en gris, las que todavía no (9/12: "no tengo todas esas activas")
+  const act = ([t, v]) => { const bp = cortesDe(t); return !bp || v >= bp[0]; };
+  const sig = (t, v) => { const bp = cortesDe(t); return bp ? bp.find(b => b > v) : null; };
+  const inact = syn.filter(x => !act(x));
+  $("syn").innerHTML = syn.filter(act).map(([t, v]) => `<span class="syn">${iconoRasgo(t)}${esc(t)} <b>${v}</b></span>`).join("")
+    + (inact.length ? `<div class="syninact"><small>Sin activar</small>${inact.map(([t, v]) => `<span class="syn off" title="Tenés ${v}; se activa con ${sig(t, v) ?? "?"}">${iconoRasgo(t)}${esc(t)} <b>${v}/${sig(t, v) ?? "?"}</b></span>`).join("")}</div>` : "");
 
   // tienda
   // carta como la del juego: imagen, rasgos arriba a la izquierda, nombre y costo abajo
@@ -282,7 +318,7 @@ function render() {
     if (!n) return `<div class="carta vacia"></div>`;
     const inf = info(n), cls = mine.length && want.has(key(n)) ? " fit" : mine.length ? " miss" : "";
     return `<div class="carta${cls}" data-buy="${i}" style="--cc:var(--c${cost(n)})" data-tip="${esc(pretty(n))}">
-      <div class="arte"><span class="mono">${esc(mono(n))}</span><img src="${esc(icono(n))}" alt="" onerror="this.remove()"></div>
+      <div class="arte"><span class="mono">${esc(mono(n))}</span><img class="sp" src="arte/${key(pretty(n))}.png" alt="" onerror="this.onerror=()=>this.remove();this.className='';this.src='${esc(icono(n))}'"></div>
       <div class="rg">${traitsOf(n).map(t => `<i class="${(inf.x || []).includes(t) ? "xt" : ""}">${iconoRasgo(t)}<span>${esc(t)}</span></i>`).join("")}</div>
       <div class="pie"><b>${esc(pretty(n))}</b><span class="oro">${cost(n)}</span></div></div>`;
   }).join("");
@@ -303,8 +339,8 @@ function render() {
   $("adds").className = fija ? "tucomp" : "units";
   $("adds").innerHTML = fija
     ? `<div class="units">${fija.units.map(n => tFija(n)).join("")}</div>` + (adds.length
-      ? `<div class="faltan">Te faltan <b>${adds.length}</b></div><div class="units">${adds.map(([n]) => tFija(n, "")).join("")}</div>`
-      : `<div class="faltan ok">Tenés todas las unidades de la comp.</div>`)
+      ? `<div class="faltan">Te faltan <b>${adds.length}</b></div><div class="units">${adds.map(([n]) => tFija(n, "")).join("")}${embTiles()}</div>`
+      : `<div class="faltan ok">Tenés todas las unidades de la comp.</div><div class="units">${embTiles()}</div>`) + (auto ? htmlTambien(fija, list) : "")
     : adds.slice(0, 9).map(([n, k]) => tile(n, { cnt: k })).join("") || `<div class="hint">Completa.</div>`;
 
   // comps
@@ -334,7 +370,7 @@ function render() {
   const nWeb = cuantas("web");
   const PV = window.PARCHE || { v: "19.1b", set: 19 };
   $("compsT").innerHTML = !mine.length ? `Comps del parche <span>${nWeb}</span><small class="parche" title="Comps juntadas el ${esc(PV.fecha || "")}">Set ${PV.set} · ${esc(PV.v)}</small>`
-    : `Comps con ${esc(mine.slice(0, 4).join(" + "))}${mine.length > 4 ? "…" : ""} <span>${list.length}</span>`;
+    : `Comps con ${esc(mine.slice(0, 4).join(" + "))}${mine.length > 4 ? "…" : ""} <span>${list.filter(c => c.own.length).length}</span>`;
   const conCic = Object.values(S.fc).some(v => v != null);
   const ops = [["todas", "Todas", list.length, "Todas las comps (saca los filtros)"],
     ...(mine.length ? [["cerca", "Me faltan ≤3", cuantas("cerca"), "Comps a las que les faltan 3 o menos de tus campeones"],
@@ -342,7 +378,7 @@ function render() {
   $("filt").innerHTML = ops.filter(([f, , n]) => f === "todas" || n || S.filtro === f)
     .map(([f, l, n, t]) => `<button class="pill${S.filtro === f && !(f === "todas" && conCic) ? " on" : ""}" data-f="${f}" title="${esc(t)}">${l} <span class="dim">${n}</span></button>`).join("")
     + `<span class="cics">${Object.entries(CIC).map(([k, o]) => { const v = S.fc[k], vs = valores(k);
-      return vs.length < 2 && v == null ? "" : `<button class="cic${v != null ? " on" : ""}" data-cic="${k}" data-vs="${esc(JSON.stringify(vs))}" title="Tocá para pasar: ${esc(vs.map(o.et).join(" → "))} → todas · clic derecho: sacar">${esc(v != null ? o.et(v) : o.l)}<i>${v != null ? (vs.indexOf(v) + 1) + "/" + vs.length : "▾"}</i></button>`; }).join("")}</span>`
+      return vs.length < 2 && v == null ? "" : `<button class="cic${v != null ? " on" : ""}" data-cic="${k}" data-vs="${esc(JSON.stringify(vs))}" title="Tocá para pasar: ${esc(vs.map(o.et).join(" → "))} → todas · clic derecho: sacar">${v != null ? `${esc(o.l)}: <b>${esc(o.et(v).replace(/^Tier /, ""))}</b>` : esc(o.l)}<i>▾</i></button>`; }).join("")}</span>`
     + `<button class="lupa${S.buscaAbierta || qb ? " on" : ""}" id="lupa" title="Buscar comp, campeón o sinergia"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>`;
   $("busca").hidden = !(S.buscaAbierta || qb);
   // sin campeones las comps van por tier (como en OP.GG): un título por tier
@@ -353,13 +389,16 @@ function render() {
     const tc = TIER_COL[c.tier] || "var(--s)";
     const d = /fácil/i.test(c.diff) ? "f" : /media/i.test(c.diff) ? "m" : /difícil/i.test(c.diff) ? "d" : "";
     const pin = fija && c.name === fija.name, pl = planDe(c);
-    const th = porTier && c.tier !== tierAnt ? `<div class="tierh" style="--tc:${tc}"><b>${c.tier === "T" ? "Otras" : "Tier " + esc(c.tier)}</b><span>${filtradas.filter(x => x.tier === c.tier).length}</span></div>` : "";
-    tierAnt = c.tier;
+    // sin campeones: un título por tier; con campeones: "Tu comp" / "Con lo que tenés" / "Otras comps"
+    const gr = x => fija && x.name === fija.name ? "tu" : x.own.length ? "con" : "otras";
+    const th = porTier ? (c.tier !== tierAnt ? `<div class="tierh" style="--tc:${tc}"><b>${c.tier === "T" ? "Otras" : "Tier " + esc(c.tier)}</b><span>${filtradas.filter(x => x.tier === c.tier).length}</span></div>` : "")
+      : gr(c) !== tierAnt ? `<div class="tierh grp" style="--tc:${gr(c) === "otras" ? "#8f98a3" : "#c8aa6e"}"><b>${{ tu: auto ? "Comp sugerida" : "Tu comp", con: "Con lo que tenés", otras: "Otras comps" }[gr(c)]}</b><span>${filtradas.filter(x => gr(x) === gr(c)).length}</span></div>` : "";
+    tierAnt = porTier ? c.tier : gr(c);
     return th + `<div class="comp${pin ? " pin" : ""}" data-comp="${esc(c.name)}" style="--tc:${tc}">
       <div class="ch"><div class="tier ${c.tier === "T" ? "T" : ""}">${c.tier === "T" ? "≡" : esc(c.tier)}</div>
         <div class="nm"><b>${esc(c.name)}</b><div class="tags">
           ${c.diff ? `<span class="tag ${d}">${esc(c.diff)}</span>` : ""}${pl ? `<span class="tag plan ${pl.f}" title="${esc(pl.desc)}">${esc(pl.et)}</span>` : `<span class="tag syt">${esc(c.plan || "")}</span>`}${S.rivales.length && c.tipo === "web" ? (dis => dis ? `<span class="tag disp" title="Rivales que van por algo parecido">La juegan ${dis}</span>` : `<span class="tag libre" title="Ninguno de los rivales que viste la juega">Libre</span>`)(disputa(c).length) : ""}
-          ${c.src ? `<span class="tag src">${esc(c.src)}</span>` : ""}</div>${lineaStats(c.og?.st)}</div>
+          ${c.src ? `<span class="tag src" title="Sacada de ${esc(c.src)}"><img class="srci" src="fuentes/${key(c.src)}.png" alt="" onerror="this.remove()"><span class="srcn">${esc(c.src)}</span></span>` : ""}</div>${lineaStats(c.og?.st)}</div>
         <div class="ring" style="--v:${pct}"><span>${c.own.length}/${c.units.length}</span></div></div>
       <div class="units">${c.units.map(u => {
         const ci = (c.carries || []).indexOf(u);
@@ -372,7 +411,11 @@ function render() {
   dibujarFija(fijaP, list);
   dibujarRivales(list, fijaP);
   $("armar").innerHTML = htmlArmar();
-  $("armarT").firstChild.textContent = (S.armarAbierto ? "▾ " : "▸ ") + "Armar comp por sinergias ";
+  { // cabecera de "Armar comp por sinergias" (diseño 2: íconos de muestra + título + flecha)
+    $("armarP").classList.toggle("abierto", !!S.armarAbierto);
+    const ics = ["Guardaespaldas", "K/DA", "Pentakill", "Coloso"].map(t => `<span>${iconoRasgo(t)}</span>`).join("");
+    $("armarT").innerHTML = `<div class="ics">${ics}</div><div class="tx"><span class="at">Armar comp por sinergias</span><span class="as">Marcá las sinergias que te dieron los aumentos o emblemas</span></div><span class="chev"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5 6.5 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+  }
   drawStatus();
 }
 
@@ -402,9 +445,30 @@ const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } 
 Object.assign(S, { itv: guardado("tft_itv", "comp"), tab: guardado("tft_tab", "items"), comp: {}, pos: guardado("tft_pos2", {}), selHex: null,
   elegidos: {}, nivel: 8, propia: null, armarAbierto: false });
 const itNom = k => (X.nombres[k] || [k, k])[1];
-const itIc = (k, cls = "ic") => `<img class="${cls}" src="items/${k.toLowerCase()}.png" alt="" title="${esc(itNom(k))}${X.receta[k] ? " = " + X.receta[k].map(itNom).join(" + ") : ""}" onerror="this.style.visibility='hidden'">`;
+const itIc = (k, cls = "ic") => `<img class="${cls}" src="items/${k.toLowerCase()}.png" alt="" title="${esc(itNom(k))}${X.receta[k] ? " = " + X.receta[k].map(itNom).join(" + ") : X.unico?.[k] ? " · " + { artefacto: "artefacto (yunque de artefacto / Ornn)", apoyo: "ítem de apoyo (yunque de apoyo)", pergamino: "pergamino (Heavenscale)" }[X.unico[k]] : ""}" onerror="this.style.visibility='hidden'">`;
 // ítems de un campeón: los de OP.GG para esa comp si hay; si no, los de extra.js
-const itemsDe = (n, c) => c?.og?.items?.[pretty(n)] || X.items[pretty(n)] || [];
+// si la comp tiene progresión de OP.GG, la build es la de su tablero (el del nivel más alto en que ese campeón lleva
+// ítems): así el cartel, Ítems y el tablero de la Guía dicen lo mismo (antes el cartel de Renekton decía otra cosa)
+function itemsProg(n, c) {
+  if (!c || c.tipo === "mio" || !window.PROG) return null;
+  const pr = progDe(c); if (!pr) return null;
+  const k = key(n);
+  for (const nv of Object.keys(pr.b).map(Number).sort((a, b) => b - a)) {
+    const u = pr.b[nv].find(u => key(champProg(u[0])) === k);
+    if (u && (u[5] || []).length) { const l = u[5].map(itemDeEn).filter(Boolean); if (l.length) return l; }
+  }
+  return null;
+}
+// build global de OP.GG (campeones.js, todas las partidas del parche): la build de 3 ítems más jugada (12/12)
+const campBuild = n => { const d = window.CAMP?.c?.[pretty(n)]; const b = (d?.b || []).find(x => x[0].every(k => X.receta[k])); return b ? b[0] : null; };
+// 13/12: si el tablero de OP.GG le pone menos de 3 (Viego en "Inicio de Viego…" lleva IE + Sterak en todos los niveles),
+// se completa con la build de la comp / de OP.GG en general, sin repetir
+const itemsDe = (n, c) => {
+  const fuentes = [itemsProg(n, c), c?.og?.items?.[pretty(n)], campBuild(n), X.items[pretty(n)]].filter(l => l?.length);
+  const r = [...(fuentes[0] || [])];
+  for (const l of fuentes.slice(1)) for (const k of l) if (r.length < 3 && !r.includes(k)) r.push(k);
+  return r;
+};
 // ítems "de siempre" de cada campeón juntando TODAS las comps de OP.GG (lo que más se le arma), para la tarjetita
 let ITG = null;
 function itemsGlobal(n) {
@@ -418,7 +482,8 @@ function itemsGlobal(n) {
     for (const [u, l] of Object.entries(X.items)) l.forEach((k, i) => sumar(u, k, 2 - i * 0.3));
     ITG = {}; for (const [u, m] of Object.entries(sc)) ITG[u] = Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k]) => k);
   }
-  return ITG[pretty(n)] || [];
+  const cb = campBuild(n);
+  return cb ? [...new Set([...cb, ...(ITG[pretty(n)] || [])])] : ITG[pretty(n)] || [];
 }
 // si de un campeón no hay datos en ningún lado: ítems típicos según si es tanque, mago o tirador
 const MAGO = ["Arcanista", "Arcanist", "Prodigio", "Prodigy", "Vocalista", "Sinfonía", "Symphony", "Arcanólogo"];
@@ -458,26 +523,116 @@ const itemsHolder = (n, c) => itemsDe(n, c).length ? itemsDe(n, c) : (c.carries 
 const holdersDe = c => { const h = (c.carries || []).filter(n => itemsHolder(n, c).length); for (const u of c.units) if (h.length < 4 && !h.includes(u) && itemsDe(u, c).length) h.push(u); return h; };
 const nComp = () => Object.values(S.comp).reduce((a, b) => a + b, 0);
 
-function htmlItems(fija, list) {
-  const comps = X.comp.map(k => `<button class="cb${S.comp[k] ? " on" : ""}" data-cmp="${k}" title="${esc(itNom(k))} · clic: sumar · clic derecho: sacar">${itIc(k)}<i>${S.comp[k] || ""}</i></button>`).join("");
-  let h = `<div class="sub">Tus componentes${nComp() ? `<button class="pill" id="cmp0">Borrar</button>` : ""}</div><div class="comps">${comps}</div>`;
-  const holders = holdersDe(fija);
-  // con una comp elegida: "Para esta comp" (a quién dárselos) o "En general" (como si no hubiese comp)
-  const conComp = holders.length && fija?.tipo !== "mio", gral = conComp && S.itv === "gral";
-  if (conComp) h += `<div class="itv"><button class="pill${gral ? "" : " on"}" data-itv="comp">Para esta comp</button><button class="pill${gral ? " on" : ""}" data-itv="gral">En general</button></div>`;
-  if (!conComp || gral) {
-    // sin comp: SOLO los ítems que salen de lo que tocaste y todos los campeones a los que les sirve cada uno
-    if (!nComp()) return h + `<div class="hint">Tocá tus componentes y te digo qué armar y a quién le sirve.</div>`;
-    return h + htmlQuienUsa(S.comp);
+// 12/12 (rehecha): "tengo un ítem, ¿a quién se lo pongo?". Tocás componentes (salen los ítems que armás) o directamente
+// un ítem / artefacto de Ornn / ítem de apoyo / emblema (los que da la forja) y cada uno muestra los campeones ORDENADOS:
+// para quién es su mejor ítem (1°), su 2° ítem… (CAMP.it de OP.GG, todas las partidas). Con comp: primero los de la comp.
+function rankItem(k, fija) {
+  const uni = !!X.unico?.[k], out = [], deComp = new Set(fija && fija.tipo !== "mio" ? fija.units : []);
+  for (const n of Object.keys(D.champs)) {
+    // en la comp manda la build de la comp (su 1°, 2°, 3° ítem)
+    const bc = deComp.has(n) ? itemsDe(n, fija).indexOf(k) : -1;
+    const it = (window.CAMP?.c?.[pretty(n)]?.it || []).filter(x => uni ? X.unico[x[0]] : X.receta[x[0]]).sort((a, b) => b[1] - a[1]);
+    const i = it.findIndex(x => x[0] === k), u = i >= 0 ? it[i][1] : 0;
+    if (bc >= 0) out.push({ n, r: bc, u });
+    else if (i >= 0 && u >= (uni ? 0.004 : 0.03)) out.push({ n, r: i, u });
   }
+  if (uni) for (const n of X.unicoUsan?.[k] || []) if (D.champs[n] && !out.some(o => o.n === n)) out.push({ n, r: 8, u: 0 });
+  if (!out.length && !uni) for (const o of usanItem(k)) out.push({ n: o.n, r: o.i, u: 0, rol: o.i >= 9 });
+  return out.sort((a, b) => a.r - b.r || b.u - a.u || cost(b.n) - cost(a.n));
+}
+const ITCAT = [["arm", "Ítems"], ["uni", "Artefactos"], ["apo", "Apoyo"], ["emb", "Emblemas"]];
+function itemsCat(cat) {
+  if (cat === "arm") return Object.keys(X.receta).filter(k => !rasgoEmblema(k) && !X.estratega?.includes(k) && X.receta[k].length === 2);
+  if (cat === "emb") return Object.keys(X.receta).filter(k => rasgoEmblema(k)).concat(Object.keys(X.emblema || {}).filter(k => !X.receta[k]));
+  return Object.keys(X.unico || {}).filter(k => cat === "apo" ? X.unico[k] === "apoyo" : X.unico[k] !== "apoyo");
+}
+function htmlItems(fija) {
+  S.itSel ||= []; if (!S.itCat || S.itCat === "comp") S.itCat = "arm";
+  const n = S.itSel.length;
+  let h = `<div class="sub itsub">¿A quién le pongo…?${n ? `<button class="pill" id="cmp0">Borrar</button>` : ""}</div>
+    <div class="seg itcat">${ITCAT.map(([k, l]) => `<button class="${S.itCat === k ? "on" : ""}" data-itcat="${k}">${l}</button>`).join("")}</div>`;
+  h += `<div class="comps itg">${[...new Set(itemsCat(S.itCat))].map(k => `<button class="cb${S.itSel.includes(k) ? " on" : ""}" data-its="${k}">${itIc(k)}</button>`).join("")}</div>`;
+  // ítems a mostrar: los que armás con tus componentes + los que tocaste
+  const comp = S.comp, arma = r => r.length === 2 && (r[0] === r[1] ? (comp[r[0]] || 0) >= 2 : (comp[r[0]] || 0) >= 1 && (comp[r[1]] || 0) >= 1);
+  const deComp = []; // 12/12: se sacó "Componentes" (el usuario elige el ítem directo)
+  const items = [...new Set([...S.itSel, ...deComp])];
+  if (!items.length) return h + `<div class="hint">Tocá el ítem que tenés (o el que te dio la forja / Ornn) y te digo a quién le queda mejor.</div>`;
+  const mios = new Set(owned()), enComp = new Set(fija && fija.tipo !== "mio" ? fija.units : []);
+  const cara = o => { if (o.emb) return `<div class="rkc${mios.has(o.n) ? " mio" : ""}" data-tipb="${esc(o.n)}" data-c="${esc(enComp.has(o.n) ? fija.name : "")}" title="${esc(pretty(o.n))}: no tiene la sinergia y está en ${o.emb} comp${o.emb > 1 ? "s" : ""} que la juegan"><span class="rki c${cost(o.n)}"><img src="${esc(icono(o.n))}" alt="" onerror="this.style.visibility='hidden'"></span><small>${esc(pretty(o.n))}</small></div>`;
+    const lab = o.rol ? "rol" : o.r === 8 && !o.u ? "lo usa" : `${o.r + 1}°`;
+    const t = o.rol ? "le sirve por su rol" : o.r === 8 && !o.u ? "de los que más lo llevan" : `${o.r === 0 ? "es su mejor ítem" : `es su ${o.r + 1}° ítem`}${o.u ? ` · lo lleva en el ${Math.round(o.u * 100)} % de las partidas` : ""}`;
+    return `<div class="rkc${mios.has(o.n) ? " mio" : ""}" data-tipb="${esc(o.n)}" data-c="${esc(enComp.has(o.n) ? fija.name : "")}" title="${esc(pretty(o.n))}: ${esc(t)}"><span class="rki c${cost(o.n)}"><img src="${esc(icono(o.n))}" alt="" onerror="this.style.visibility='hidden'">${lab === "lo usa" ? "" : `<b class="r${o.rol || o.r > 2 ? "x" : o.r + 1}">${lab}</b>`}</span><small>${esc(pretty(o.n))}</small></div>`; };
+  h += items.map(k => {
+    const emb = rasgoEmblema(k), est = X.estratega?.includes(k), r = X.receta[k];
+    const cab = `<div class="qih">${itIc(k)}<b>${esc(itNom(k))}</b>${r && deComp.includes(k) ? `<span class="rc">${r.map(x => itIc(x, "ic ten")).join(`<i class="mas">+</i>`)}</span>` : ""}${emb ? `<small class="dim">da ${iconoRasgo(emb)}${esc(emb)}</small>` : ""}${S.itSel.includes(k) ? `<button class="itx" data-its="${k}" title="Sacar">×</button>` : ""}</div>`;
+    if (est) return `<div class="qi">${cab}<div class="dim">+1 unidad en el tablero: le sirve a cualquier comp.</div></div>`;
+    let l = emb ? quienEmblema(k).map(u => ({ n: u.n, r: 8, u: 0, emb: u.v })) : rankItem(k, fija);
+    const enC = l.filter(o => enComp.has(o.n)), otros = l.filter(o => !enComp.has(o.n));
+    const grupo = (tit, xs, max) => xs.length ? `<div class="rkg">${tit ? `<span class="rkt">${tit}</span>` : ""}<div class="rkl">${xs.slice(0, max).map(cara).join("")}</div></div>` : "";
+    const cuerpo = (enC.length ? grupo("En tu comp", enC, 9) + grupo("Otros", otros, 8) : grupo("", otros, 12)) || `<span class="dim">Sin datos de quién lo usa.</span>`;
+    return `<div class="qi">${cab}${cuerpo}</div>`;
+  }).join("");
+  return h;
+}
+// pestaña "Builds" (12/12): TODOS los campeones con sus 3 ítems a la vista (la comp ya está en la Guía); buscador que filtra
+// sin redibujar; al pasar el mouse, el cartel completo (receta, "También arma")
+function buildDe(n, c) {
+  let its = itemsDe(n, c);
+  if (!its.length) its = itemsGlobal(n).filter(k => X.receta[k]).slice(0, 3);
+  if (!its.length) its = (itemsGenericos(n, c) || []).filter(k => X.receta[k]).slice(0, 3);
+  return its.slice(0, 3);
+}
+function htmlBuilds(fija) {
+  const mios = new Set(owned()), deComp = new Set(fija.units || []);
+  const sinT = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return `<div class="bhead"><input class="bq2" id="bq2" placeholder="Buscar campeón o sinergia…" autocomplete="off"><span class="bley"><i class="lm"></i>tenés<i class="lc"></i>de la comp</span></div>`
+    + [...new Set(Object.keys(D.champs).map(cost))].sort((a, b) => a - b).map(k => {
+      const ns = Object.keys(D.champs).filter(n => cost(n) === k).sort((a, b) => mios.has(b) - mios.has(a) || deComp.has(b) - deComp.has(a) || a.localeCompare(b));
+      return `<div class="bgr c${k}"><div class="bgh"><b>${k}</b>costo<span>${ns.length}</span></div><div class="bgrid">${ns.map(n => { const c = deComp.has(n);
+        return `<div class="brow${mios.has(n) ? " mio" : ""}${c ? " dc" : ""}${info(n).u ? " ul" : ""}" data-tipb="${esc(n)}" data-c="${esc(c ? fija.name : "")}" data-s="${esc(sinT([n, ...traitsOf(n)].join(" ")))}"><img src="${esc(icono(n))}" alt="" onerror="this.style.visibility='hidden'">${info(n).u ? `<span class="blk" title="Desbloqueable: ${esc(info(n).u)}"></span>` : ""}</div>`; }).join("")}</div></div>`;
+    }).join("");
+}
+// una carita de campeón que al pasar el mouse muestra su build (#tipc.b)
+function chBuild(n, comp, nombre) {
+  const mio = owned().includes(n);
+  return `<div class="bch c${cost(n)}${mio ? " mio" : ""}" data-tipb="${esc(n)}" data-c="${esc(comp || "")}"><img src="${esc(icono(n))}" alt="" onerror="this.style.visibility='hidden'">${nombre ? `<span>${esc(pretty(n))}</span>` : ""}</div>`;
+}
+// "En general" en chiquito: cada ítem que armás y a quiénes les sirve (los que tenés primero)
+function htmlGeneralChico(comp) {
+  const arma = r => r.length === 2 && (r[0] === r[1] ? (comp[r[0]] || 0) >= 2 : (comp[r[0]] || 0) >= 1 && (comp[r[1]] || 0) >= 1);
+  const items = Object.entries(X.receta).filter(([, r]) => arma(r));
+  if (!items.length) return `<div class="sub">En general</div><div class="dim">Todavía no armás nada.</div>`;
+  const mios = new Set(owned());
+  return `<div class="sub">En general</div><div class="sale">` + items.slice(0, 8).map(([k, r]) => {
+    const quien = X.estratega?.includes(k) ? [] : rasgoEmblema(k) ? quienEmblema(k).map(u => u.n) : usanItem(k).map(u => u.n);
+    return `<div class="sl">${itIc(k)}<span><b>${esc(itNom(k))}</b><small>${r.map(x => itIc(x)).join("")}${X.estratega?.includes(k) ? ` <span class="dim">· +1 unidad</span>` : ""}</small>
+      <span class="gq">${quien.slice(0, 4).map(n => `<i class="${mios.has(n) ? "mio" : ""}" data-tip="${esc(pretty(n))}"><img src="${esc(icono(n))}" alt="" onerror="this.remove()"></i>`).join("")}</span></span></div>`;
+  }).join("") + `</div>`;
+}
+// "A quién dárselos" en chiquito, para la Guía (al lado del tablero de cada nivel)
+// otros ítems que arma ese campeón en OP.GG, con el % de partidas (de la comp; si no tiene datos, de la comp de OP.GG con más
+// partidas de ese campeón). 10/12: el usuario quería ver más opciones al costado de la build
+function itemsAlt(n, c, excl, max = 3) {
+  let d = c?.og?.us?.[n];
+  // sin datos en esta comp: la comp de OP.GG donde ese campeón más arma ítems (12/12: con "más partidas" salía una donde
+  // Renekton iba de relleno y los % daban 2 %)
+  const top = x => Math.max(0, ...(x?.it || []).map(it => it[1] || 0));
+  if (!d?.it?.length && window.CAMP?.c?.[pretty(n)]?.it?.length) d = { it: window.CAMP.c[pretty(n)].it.map(([k, u, p]) => [k, u, p]) };
+  if (!d?.it?.length) for (const o of window.OPGG?.comps || []) { const x = o.us?.[n]; if (x?.it?.length && (!d || top(x) > top(d))) d = x; }
+  const ya = new Set(excl);
+  return (d?.it || []).filter(it => X.receta[it[0]] && !ya.has(it[0]) && it[1] >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, max);
+}
+function htmlDarItems(fija) {
+  const holders = holdersDe(fija); if (!holders.length) return "";
   const { plan, quedan } = repartir(holders, S.comp, fija);
-  h += `<div class="sub">A quién dárselos</div>`;
+  let h = `<div class="dart">A quién dárselos</div>`;
   h += plan.map(([n, fila], i) => `<div class="carry">${tile(n, { k: (fija.carries || []).includes(n) ? (fija.carries.indexOf(n) + 1) : 0 })}
     <div class="cn">${esc(pretty(n))}<small>${{ frente: "tanque", atras: i === 0 ? "carry principal" : "carry", medio: "apoyo" }[rol(n, fija)]}</small></div>
-    ${fila.map(f => `<div class="it ${f.ok ? "ya" : nComp() ? "no" : ""}">${itIc(f.k)}${f.ok ? "<em>✔</em>" : ""}<span class="rc">${f.r.map((c, j) => itIc(c, f.ok || f.ten?.[j] ? "ten" : "")).join("")}</span></div>`).join("")}</div>`).join("");
+    ${fila.map(f => `<div class="it ${f.ok ? "ya" : nComp() ? "no" : ""}">${itIc(f.k)}${f.ok ? "<em>✔</em>" : ""}<span class="rc">${f.r.map((c, j) => itIc(c, f.ok || f.ten?.[j] ? "ten" : "")).join("")}</span></div>`).join("")}
+    ${(alt => alt.length ? `<span class="altsep"></span><div class="alts">${alt.map(([k, u]) => `<div class="alt" title="${esc(itNom(k))}: lo arma en el ${Math.round(u * 100)} % de las partidas">${itIc(k)}<small>${Math.round(u * 100)}%</small></div>`).join("")}</div>` : "")(itemsAlt(n, fija, fila.map(f => f.k), 2))}</div>`).join("");
   const sob = Object.entries(quedan).filter(([, v]) => v > 0);
-  if (sob.length) h += `<div class="sobra">Te sobran: ${sob.map(([k, v]) => `${itIc(k)}${v > 1 ? "×" + v : ""}`).join(" ")}</div>` + htmlConLoQueSobra(quedan, fija);
-  return h + htmlQueCarry(list);
+  if (sob.length) h += `<div class="sobra">Te sobran: ${sob.map(([k, v]) => `${itIc(k)}${v > 1 ? "×" + v : ""}`).join(" ")}</div>`;
+  return h;
 }
 // ítem → campeones a los que les sirve (entre sus 4 ítems más armados en todas las comps de OP.GG)
 let USAN = null;
@@ -490,7 +645,20 @@ function usanItem(k) {
     }
   }
   const mios = new Set(owned());
-  return (USAN[k] || []).slice().sort((a, b) => mios.has(b.n) - mios.has(a.n) || a.i - b.i || cost(b.n) - cost(a.n));
+  // pocos lo tienen entre sus 4 más armados (Vesta Espinosa, Espíritu Firme, Capa Mercurial…): se completa con los que lo
+  // arman a veces (i 4-8) y, si igual faltan, por rol: tanques para ítems de tanque, magos para AP, carries para el resto (i 9)
+  let l = (USAN[k] || []).slice();
+  if (l.length < 6) {
+    const ya = new Set(l.map(u => u.n));
+    for (const n of Object.keys(D.champs)) { const i = itemsGlobal(n).indexOf(k); if (i >= 4 && !ya.has(n)) { l.push({ n, i: Math.min(i, 8) }); ya.add(n); } }
+    if (l.length < 6) {
+      const r = X.receta[k] || [], tq = X.tanque.includes(k), ap = r.some(c => c === "Rod" || c === "Tear");
+      const mago = n => traitsOf(n).some(t => MAGO.some(m => key(m) === key(t)));
+      const pool = Object.keys(D.champs).filter(n => !ya.has(n) && !info(n).u && (tq ? rol(n) === "frente" : rol(n) !== "frente" && (ap ? mago(n) : !mago(n))));
+      pool.sort((a, b) => cost(b) - cost(a)).slice(0, 8 - l.length).forEach(n => l.push({ n, i: 9 }));
+    }
+  }
+  return l.sort((a, b) => mios.has(b.n) - mios.has(a.n) || a.i - b.i || cost(b.n) - cost(a.n));
 }
 // emblemas: la sinergia que da (con el nombre que usan los datos, ej. "Bodyguard" → "Guardaespaldas")
 const rasgoEmblema = k => { const en = X.emblema?.[k]; if (!en) return null;
@@ -511,13 +679,13 @@ function htmlQuienUsa(comp) {
   // con un solo componente (o sin pares): los ítems que lo usan, marcando que falta el otro
   if (!items.length) { falta = true; items = Object.entries(X.receta).filter(([, r]) => r.length === 2 && r.some(c => comp[c])); }
   const mios = new Set(owned());
-  const card = (n, k, i) => `<div class="qu${mios.has(n) ? " mio" : ""}">${tile(n, {})}<span><b>${esc(pretty(n))}</b><small>${i === 0 ? "su mejor ítem" : `${i + 1}° ítem`}${mios.has(n) ? " · lo tenés" : ""}</small></span></div>`;
+  const card = (n, k, i) => `<div class="qu${mios.has(n) ? " mio" : ""}">${tile(n, {})}<span><b>${esc(pretty(n))}</b><small>${i === 0 ? "su mejor ítem" : i < 4 ? `${i + 1}° ítem` : i < 9 ? "lo usa a veces" : "le sirve por su rol"}${mios.has(n) ? " · lo tenés" : ""}</small></span></div>`;
   return `<div class="sub">${falta ? "Con ese componente podés armar" : "Con tus componentes armás"}</div>` + items.map(([k, r]) => {
     const emb = rasgoEmblema(k), est = X.estratega?.includes(k), max = falta ? 6 : 12;
     const cuerpo = est ? `<span class="dim">+1 unidad en el tablero: armalo cuando quieras, le sirve a cualquier comp.</span>`
       : emb ? quienEmblema(k).slice(0, max).map(u => `<div class="qu${mios.has(u.n) ? " mio" : ""}">${tile(u.n, {})}<span><b>${esc(pretty(u.n))}</b><small>${mios.has(u.n) ? "lo tenés" : `en ${u.v} comp${u.v > 1 ? "s" : ""}`}</small></span></div>`).join("") || `<span class="dim">Le da ${esc(emb)} a quien no lo tenga.</span>`
       : usanItem(k).slice(0, max).map(u => card(u.n, k, u.i)).join("") || `<span class="dim">Sin datos de quién lo usa.</span>`;
-    return `<div class="qi"><div class="qih">${itIc(k)}<b>${esc(itNom(k))}</b><span class="rc">${r.map(x => itIc(x, comp[x] ? "ic ten" : "ic")).join("")}</span>${emb ? `<small class="dim">da ${iconoRasgo(emb)}${esc(emb)}</small>` : ""}${falta ? `<small class="dim">te falta ${esc(itNom(r.find(c => !comp[c]) || r[0]))}</small>` : ""}</div>
+    return `<div class="qi"><div class="qih">${itIc(k)}<b>${esc(itNom(k))}</b><span class="rc">${r.map(x => itIc(x, comp[x] ? "ic ten" : "ic")).join(`<i class="mas">+</i>`)}</span>${emb ? `<small class="dim">da ${iconoRasgo(emb)}${esc(emb)}</small>` : ""}${falta ? `<small class="dim">te falta ${esc(itNom(r.find(c => !comp[c]) || r[0]))}</small>` : ""}</div>
       <div class="qus">${cuerpo}</div></div>`;
   }).join("");
 }
@@ -534,7 +702,7 @@ function htmlConLoQueSobra(quedan, c, titulo = "Con lo que te sobra armás") {
   const usa = k => X.estratega?.includes(k) || (rasgoEmblema(k) ? juega(k) : c.units.some(n => itemsDe(n, c).includes(k)));
   sale.sort((a, b) => usa(b[0]) - usa(a[0])); // primero los que la comp usa de verdad
   return `<div class="sub">${titulo}</div><div class="sale">` + sale.slice(0, 8).map(([k, r]) => { const q = para(k);
-    return `<div class="sl">${itIc(k)}<span><b>${esc(itNom(k))}</b><small>${r.map(x => itIc(x)).join("")}${q.length ? ` → ${q.map(n => esc(pretty(n))).join(" / ")}${usa(k) ? "" : ` <span class="dim">(la comp no lo usa)</span>`}` : X.estratega?.includes(k) ? ` <span class="dim">· +1 unidad en el tablero</span>` : rasgoEmblema(k) ? ` <span class="dim">· la comp no juega ${esc(rasgoEmblema(k))}</span>` : ""}</small></span></div>`; }).join("") + `</div>`;
+    return `<div class="sl">${itIc(k)}<span><b>${esc(itNom(k))}</b><small>${r.map(x => itIc(x)).join(`<i class="mas">+</i>`)}${q.length ? ` <i class="fl">→</i> ${q.map(n => `<span class="qn"><img src="${esc(icono(n))}" alt="" onerror="this.remove()">${esc(pretty(n))}</span>`).join(`<i class="sep">/</i>`)}${usa(k) ? "" : ` <span class="dim">(la comp no lo usa)</span>`}` : X.estratega?.includes(k) ? ` <span class="dim">· +1 unidad en el tablero</span>` : rasgoEmblema(k) ? ` <span class="dim">· la comp no juega ${esc(rasgoEmblema(k))}</span>` : ""}</small></span></div>`; }).join("") + `</div>`;
 }
 // con los componentes que tenés, qué carry de qué comp aprovecha mejor (te sirve para elegir comp)
 function htmlQueCarry(list) {
@@ -657,8 +825,10 @@ const AP = ["JG", "Deathcap", "Morello", "Void", "Archangel", "BlueBuff", "Adapt
 const AD = ["IE", "LW", "Guinsoo", "Deathblade", "GS", "Kraken", "RedBuff", "BT", "Sterak", "HoJ", "Titan", "EoN", "Flail"];
 const tipoDanio = (n, c) => { const it = itemsDe(n, c); const a = it.filter(k => AP.includes(k)).length, d = it.filter(k => AD.includes(k)).length; return a > d ? "AP" : d > a ? "AD" : ""; };
 function armarEtapa(final, nUnits, maxCost, previo, forzar = []) {
-  const W = contar(final), enFinal = new Set(final), prev = new Set(previo || []), mine = new Set(owned());
-  const pool = Object.keys(D.champs).filter(n => traitsOf(n).length && cost(n) <= maxCost && (!info(n).u || mine.has(n)));
+  // NO depende de lo que tenés (9/12: con cada compra cambiaban los de relleno y el usuario veía la comp "cambiando sola",
+  // con Viego / Elise que no son de la comp). Desbloqueables solo si son de la comp.
+  const W = contar(final), enFinal = new Set(final), prev = new Set(previo || []), mine = new Set();
+  const pool = Object.keys(D.champs).filter(n => traitsOf(n).length && cost(n) <= maxCost && (!info(n).u || enFinal.has(n)));
   // los carries del reroll van sí o sí (y no se cambian después)
   const fijos = forzar.filter(n => D.champs[n] && cost(n) <= maxCost).slice(0, nUnits);
   const extra = n => (enFinal.has(n) ? 4 : 0) + (prev.has(n) ? 3.5 : 0) + traitsOf(n).filter(t => W[t]).length * 1.2 + (mine.has(n) ? 2 : 0) + cost(n) * 0.4;
@@ -688,7 +858,7 @@ const CAMINO = new Map();
 // costo máximo que conviene meter en cada nivel (lo que sale seguido en la tienda) y en qué ronda se sube
 const COSTO_NIVEL = { 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 4, 9: 5, 10: 5 };
 function camino(c) {
-  const k = c.name + "|" + c.units.join(",") + "|" + owned().join(",");
+  const k = c.name + "|" + c.units.join(",") + "|" + c.units.filter(n => S.copies[pretty(n)]).join(",");
   if (CAMINO.has(k)) return CAMINO.get(k);
   const p = planDe(c) || { tipo: "fast", nivel: 8 };
   const carry = (c.carries || []).find(n => rol(n, c) !== "frente") || c.units[0], td = tipoDanio(carry, c);
@@ -705,23 +875,39 @@ function camino(c) {
     : { 3: "1-4", 4: "2-1", 5: "2-5", 6: "3-2", 7: nueve ? "3-5 / 4-1" : "3-5", 8: nueve ? "4-2" : "4-1 / 4-2", 9: "5-1 / 5-2", 10: "6-1" }[nv] || "";
   // nivel de la comp final: el de su plan como mínimo (si la comp trae menos unidades, se completa con las que mejor suman)
   const nvFin = Math.min(10, Math.max(nFinal, N));
-  const final = c.units.length >= nvFin ? c.units : armarEtapa(c.units, nvFin, 5, null, c.units);
+  // el Final es la comp tal cual: si trae menos unidades que el nivel, quedan lugares libres (antes se completaba con
+  // unidades que no son de la comp, ej. Elise en Arcanólogo Mel)
+  const final = c.units.slice(), libres = Math.max(0, nvFin - final.length);
   // un paso por nivel: de 4 hasta el anterior a la comp final (en reroll también los niveles después de rolear;
   // si la comp final ES el nivel de rolear, el Final es el paso de rolear)
   const ultimo = nvFin - 1;
-  const pasos = []; let prev = null;
+  // lo único que cambia el camino (9/12, lo pidió el usuario): una unidad de la comp de más adelante que YA tenés entra
+  // antes, en el lugar de una de relleno (la más barata). El resto del camino es fijo.
+  const fin0 = new Set(final), ci = n => (c.carries || []).indexOf(n);
+  const tengo = final.filter(n => S.copies[pretty(n)]).sort((a, b) => (ci(a) < 0 ? 9 : ci(a)) - (ci(b) < 0 ? 9 : ci(b)) || cost(b) - cost(a));
+  const pasos = []; let prev = null, base = null;
   for (let nv = Math.min(4, ultimo); nv <= ultimo; nv++) {
-    const us = armarEtapa(final, nv, COSTO_NIVEL[nv] || 2, prev, baratos);
+    // las de la comp que ya se pueden pagar a ese nivel van sí o sí (el relleno solo completa lo que falta)
+    const deLaComp = final.filter(n => cost(n) <= (COSTO_NIVEL[nv] || 2) && !baratos.includes(n)).sort((a, b) => cost(b) - cost(a));
+    base = armarEtapa(final, nv, COSTO_NIVEL[nv] || 2, base, [...baratos, ...deLaComp]);
+    const us = base.slice(), adel = [];
+    for (const n of tengo) {
+      if (us.includes(n)) continue;
+      const rel = us.filter(x => !fin0.has(x)).sort((a, b) => cost(a) - cost(b))[0];
+      if (!rel) break;
+      us[us.indexOf(rel)] = n; adel.push([n, rel]);
+    }
+    us.sort((a, b) => cost(a) - cost(b));
     // el que lleva los ítems no cambia de paso en paso (salvo que llegue el carry o que salga del tablero)
     const hp = pasos[pasos.length - 1]?.h, h = hp && us.includes(hp) && !us.includes(carry) ? hp : holder(us);
-    pasos.push({ nv, ronda: ronda(nv), us, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h });
+    pasos.push({ nv, ronda: ronda(nv), us, adel, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h });
     prev = us;
   }
   // plan B: si no llegás al nivel de la comp final, el mejor tablero con un nivel menos (puede usar costos más altos)
   const nB = nvFin - 1, ultP = pasos[pasos.length - 1];
   let planB = null;
   if (!rr && nB >= 6) { const b = armarEtapa(final, nB, Math.min(5, (COSTO_NIVEL[nB] || 4) + 1), ultP?.us); if (!ultP || b.join() !== ultP.us.join()) planB = b; }
-  const res = { rr, N, nvFin, final, baratos, pasos, planB, carry, hB: planB && holder(planB), rondaFin: ronda(nvFin), ronda };
+  const res = { armado: true, libres, rr, N, nvFin, final, baratos, pasos, planB, carry, hB: planB && holder(planB), rondaFin: ronda(nvFin), ronda };
   if (CAMINO.size > 50) CAMINO.clear();
   CAMINO.set(k, res); return res;
 }
@@ -733,44 +919,93 @@ function caminoOpgg(c, pr) {
     // mismo orden que en el paso anterior (los que siguen primero, los que entran al final): se lee como la build
     const L = pr.b[nv], todos = L.map(u => champProg(u[0]));
     const us = prev ? [...prev.filter(n => todos.includes(n)), ...todos.filter(n => !prev.includes(n))] : todos;
-    const conIt = L.filter(u => (u[5] || []).length).sort((a, b) => b[5].length - a[5].length || b[4] - a[4]);
-    const hU = conIt[0] || L.find(u => u[4]), h = hU ? champProg(hU[0]) : us[0];
+    // 13/12: "el que lleva los ítems" = el de los ítems de DAÑO (los de tanque no cuentan; Nasus con Gárgola + Corona
+    // empataba con Kayn con IE + Deathblade y decía "Ítems en Nasus" con la nota de OP.GG "Kayn lleva los objetos")
+    const TANQ = /gargoyle|warmog|bramble|dragon|sunfire|redemption|evenshroud|steadfast|crownguard|protector|thornmail|mercury|spirit visage|gaurdian|guardian|frozen heart|stoneplate/i;
+    const dmg = u => (u[5] || []).filter(i => !TANQ.test(i)).length;
+    const conIt = L.filter(u => (u[5] || []).length).sort((a, b) => dmg(b) - dmg(a) || b[5].length - a[5].length || b[4] - a[4]);
+    let hU = conIt[0] || L.find(u => u[4]);
+    // si la nota de OP.GG nombra a quien lleva los objetos, manda la nota
+    const nm = (pr.no[nv] || "").match(/^(.+?) lleva(?:n)? (?:los )?objetos/i);
+    if (nm) { const u = L.find(u => champProg(u[0]) === pretty(nm[1].trim()) || u[0] === nm[1].trim()); if (u) hU = u; }
+    const h = hU ? champProg(hU[0]) : us[0];
     pasos.push({ nv, ronda: cm.ronda(nv), us, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h, nota: pr.no[nv] });
     prev = us;
   }
   const ult = pasos.pop();
   return { ...cm, pasos, final: ult.us, nvFin: ult.nv, rondaFin: ult.ronda, planB: null, notaFin: ult.nota };
 }
-function htmlCamino(c, pr) {
+function htmlCamino(c, pr, sinOtras) {
   const cm = pr && !pr.prog ? caminoOpgg(c, pr) : camino(c), fin = new Set(cm.final), ok = new Set(owned().map(key));
   const sins = us => Object.entries(contar(us)).map(([t, v]) => { const bp = cortesDe(t); return bp && bp[0] <= v ? [t, v] : null; }).filter(Boolean).sort((a, b) => b[1] - a[1])
     .map(([t, v]) => `<span class="mini">${iconoRasgo(t)}${esc(t)} <b>${v}</b></span>`).join("");
   // cada paso lleva su nivel (data-nivp): tocándolo se ve ese nivel en la progresión de OP.GG, y el elegido se marca
-  const fila = (tit, cuando, us, nota, cls = "", nuevos = []) => { const nvF = +(tit.match(/^(?:Nivel|Final · nivel) (\d+)/) || [])[1] || 0;
+  // piezas que entran en los niveles que vienen (para comprarlas/guardarlas cuando salgan en la tienda y no pasarlas de largo)
+  const todos = [...cm.pasos.map(p => ({ nv: p.nv, us: p.us })), { nv: cm.nvFin, us: cm.final }];
+  const proxDe = us => { const ya = new Set(us), m = new Map();
+    // camino armado por el programa: solo las de la comp (las de relleno no hace falta buscarlas)
+    for (const p of todos) for (const n of p.us) if (!ya.has(n) && !m.has(n) && p.nv > 0 && (!cm.armado || fin.has(n))) m.set(n, p.nv);
+    return [...m].filter(([, nv]) => nv); };
+  const htmlProx = (us, nv) => { const l = proxDe(us).filter(([, v]) => v > nv); if (!l.length) return "";
+    // 12/12: solo caritas con el nivel en que entran (el nombre y el costo, al pasar el mouse)
+    return `<div class="prox pprox"><span>Si salen, comprá también:</span>${l.map(([n, v]) => `<span class="pxn${ok.has(key(n)) ? " own" : ""}" title="${esc(pretty(n))} · ${cost(n)} de oro · entra en nivel ${v}"><i class="${ok.has(key(n)) ? "own" : ""}" style="--cc:var(--c${cost(n)})" data-tip="${esc(pretty(n))}"><img src="${esc(icono(n))}" alt="" onerror="this.remove()"><em>${v}</em></i><small>${esc(pretty(n))}</small></span>`).join("")}</div>`; };
+  // desbloqueables que entran en un paso y todavía no tenés: aviso (11/12, Zac entraba en nivel 7 como si saliera en la
+  // tienda; el usuario vendió a Taric y nunca lo desbloqueó)
+  const vistosF = new Set(); let prevF = [];
+  const avisoBloq = us => {
+    const nuevosB = us.filter(n => info(n).u && !vistosF.has(n) && !S.copies[pretty(n)]);
+    us.forEach(n => vistosF.add(n));
+    prevF = us;
+    // 12/12 (mucho texto): UNA línea por paso con los nombres; el cómo está en "Para desbloquear" (tocar la línea lo abre)
+    if (!nuevosB.length) return "";
+    const y = l => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0];
+    return `<div class="bloqav" data-verdesb="1" title="${esc(nuevosB.map(n => `${n}: ${info(n).u}`).join(" · "))}"><span class="blk"></span><span><b>${esc(y(nuevosB))}</b> no ${nuevosB.length > 1 ? "salen" : "sale"} en la tienda: ${nuevosB.length > 1 ? "hay que desbloquearlos" : "hay que desbloquearlo"}.</span><u title="Ver cómo desbloquearlos (arriba)"><svg width="11" height="11" viewBox="0 0 10 10"><path d="M5 8.5V1.8M2 4.6 5 1.6l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></u></div>`;
+  };
+  const fila = (tit, cuando, us, nota, cls = "", nuevos = [], prox = "") => { const nvF = +(tit.match(/^(?:Nivel|Final · nivel) (\d+)/) || [])[1] || 0;
+    const av = avisoBloq(us);
     return `<div class="etapa ${cls}${nvF && nvF === S.nivSel ? " act" : ""}"${nvF ? ` data-nivp="${nvF}"` : ""}><div class="eh"><b>${tit}</b><span>${cuando}</span></div>
-    <div class="units">${us.map(n => tile(n, { cls: (fin.has(n) ? "queda " : "") + (ok.has(key(n)) ? "own " : "") + (nuevos.includes(n) ? "nuevo" : "") })).join("")}</div>
-    <div class="tabs">${sins(us)}</div>${nota ? `<div class="en">${nota}</div>` : ""}</div>`; };
+    <div class="units">${us.map(n => tile(n, { mk: [...(cls.includes("final") ? [] : [fin.has(n) ? "fijo" : "tmp"]), ...(nuevos.includes(n) ? ["nvo"] : [])], cls: (fin.has(n) ? "queda " : cm.armado ? "relleno " : "") + (ok.has(key(n)) ? "own " : ""), attr: !fin.has(n) && cm.armado ? 'title="No es de la comp: va de relleno hasta que lleguen las de la comp"' : "" })).join("")}</div>
+    <div class="tabs">${sins(us)}</div>${nota ? `<div class="en">${nota}</div>` : ""}${av}${prox}</div>`; };
   const ba = cm.baratos.map(esc).join(", ") || esc(cm.carry);
   const ult = cm.pasos[cm.pasos.length - 1]?.us || [];
   const pasa = cm.final.filter(n => !ult.includes(n)).sort((a, b) => cost(b) - cost(a)).slice(0, 4);
   const notaPaso = (p, i) => {
-    const e = (p.entran.length ? `Entran <b>${p.entran.map(esc).join(", ")}</b>` : "") + (p.salen.length ? `${p.entran.length ? " · " : ""}salen ${p.salen.map(esc).join(", ")}` : "") + (p.entran.length || p.salen.length ? ". " : "");
-    const hp = cm.pasos[i - 1]?.h, it = (hp && hp !== p.h ? `Pasale los ítems a <b>${esc(p.h)}</b>.` : `Ítems en <b>${esc(p.h)}</b>.`) + (p.nota ? ` <span class="dim">${esc(p.nota)}</span>` : "");
-    if (cm.rr) return e + (p.nv === cm.N ? `<b>Roleá acá</b> (dejando 50 de oro) hasta 3★ <b>${ba}</b>. `
-      : p.nv < cm.N ? `Guardá las copias de <b>${ba}</b>. ` : p.nv === cm.N + 1 ? `Con los 3★ listos, juntá oro y subí; roleá solo para 2★ de los nuevos. ` : `Juntá oro y subí. `) + it;
-    if (p.nv <= 5) return e + it + " Jugá lo más fuerte que tengas y cuidá la racha.";
-    if (p.nv <= 7) return e + it + " No rolees: juntá oro (50).";
-    return e + it + (cm.nvFin >= 9 ? " Si perdés mucha vida, roleá un poco para estabilizar; si no, juntá para el 9." : "");
+    const ad = (p.adel || []).length ? `Ya tenés <b>${p.adel.map(([n]) => esc(n)).join(", ")}</b>: ${p.adel.length > 1 ? "ponelas" : "ponela"} ya, en lugar de ${p.adel.map(([, r]) => esc(r)).join(", ")}. ` : "";
+    return ad + notaPaso0(p, i);
   };
-  let h = `<div class="sub"${S.nivSel ? ' style="margin-top:18px"' : ""}>Camino · nivel por nivel${S.nivSel ? `<span>tocá un nivel para ver su tablero</span>` : ""}</div>`
-    + cm.pasos.map((p, i) => fila(`Nivel ${p.nv}`, p.ronda, p.us, notaPaso(p, i), "nivp" + (cm.rr && p.nv === cm.N ? " roll" : ""), p.entran)).join("")
+  // 12/12 (menos texto): los que entran ya van marcados con "+" en la carita; queda una línea de qué hacer y otra con ítems / salen
+  const notaPaso0 = (p, i) => {
+    const hp = cm.pasos[i - 1]?.h;
+    const det = [hp && hp !== p.h ? `Pasale los ítems a <b>${esc(p.h)}</b>` : `Ítems en <b>${esc(p.h)}</b>`, p.salen.length ? `salen ${p.salen.map(esc).join(", ")}` : ""].filter(Boolean).join(" · ");
+    const acc = cm.rr ? (p.nv === cm.N ? `<b>Roleá acá</b> (dejando 50 de oro) hasta 3★ <b>${ba}</b>` : p.nv < cm.N ? `Guardá las copias de <b>${ba}</b>, no rolees`
+      : p.nv === cm.N + 1 ? "Juntá oro y subí; roleá solo para 2★ de los nuevos" : "Juntá oro y subí")
+      : p.nv <= 5 ? "Jugá lo más fuerte que tengas y cuidá la racha" : p.nv <= 7 ? "No rolees: juntá 50 de oro"
+      : cm.nvFin >= 9 ? "Roleá un poco si perdés mucha vida; si no, juntá para el 9" : "Roleá para completar la comp";
+    return `<span class="ea">${acc}</span><span class="ed">${det}${p.nota ? ` <span class="dim">· ${esc(p.nota)}</span>` : ""}</span>`;
+  };
+  // con la progresión arriba, el camino arranca en el nivel elegido (los de antes se esconden): así al subir de nivel
+  // no hay que bajar y se sigue viendo la comp y lo que falta
+  const desde = S.nivSel || 0, ocultos = cm.pasos.filter(p => p.nv < desde).length;
+  let h = `<div class="sub"${S.nivSel ? ' style="margin-top:18px"' : ""}>Camino · nivel por nivel${S.nivSel ? `<span>${ocultos ? `desde nivel ${desde} · ` : ""}tocá otro nivel arriba</span>` : ""}</div>`
+    + `<div class="pley cley"><i class="mk fijo">✓</i>se queda <i class="mk tmp">−</i>temporal <i class="mk nvo">+</i>entra en este nivel</div>`
+    + (cm.armado && cm.pasos.some(p => p.us.some(n => !fin.has(n))) ? `<div class="hint relh">Las de borde punteado <b>no son de la comp</b>: van de relleno para tener sinergias hasta que lleguen las de la comp. Sirve cualquiera parecida que tengas.</div>` : "")
+    + cm.pasos.map((p, i) => p.nv < desde ? "" : fila(`Nivel ${p.nv}`, p.ronda, p.us, notaPaso(p, i), "nivp" + (cm.rr && p.nv === cm.N ? " roll" : ""), p.entran, htmlProx(p.us, p.nv))).join("")
     + fila(`Final · nivel ${cm.nvFin}`, cm.rondaFin, cm.final,
       (cm.rr && cm.nvFin === cm.N ? `<b>Roleá acá</b> (dejando 50 de oro) hasta 3★ <b>${ba}</b>. Después mejorá ítems y estrellas.`
       : cm.rr ? (pasa.length ? `Subí y sumá <b>${pasa.map(esc).join(", ")}</b>.` : "Ya está: cuidá la vida y mejorá ítems.")
-        : pasa.length ? `Roleá por <b>${pasa.map(esc).join(", ")}</b>.` : "Ya está: mejorá ítems y estrellas.") + (cm.notaFin ? ` <span class="dim">${esc(cm.notaFin)}</span>` : ""), "final" + (cm.rr && cm.nvFin === cm.N ? " roll" : ""), cm.final.filter(n => !ult.includes(n)));
+        : pasa.length ? `Roleá por <b>${pasa.map(esc).join(", ")}</b>.` : "Ya está: mejorá ítems y estrellas.") + (cm.notaFin ? ` <span class="dim">${esc(cm.notaFin)}</span>` : "") + (cm.libres ? ` Te ${cm.libres > 1 ? `quedan <b>${cm.libres} lugares libres</b>` : "queda <b>1 lugar libre</b>"}: poné lo que más te sume (un emblema, una unidad de 5 que tengas).` : "") + ((r => r ? ` <span class="embn">Con tu emblema: ${r.quien.map(([t, n]) => `${esc(t)} en <b>${esc(n)}</b>`).join(", ")}${r.cambios.length ? `; sacá ${r.cambios.map(([a, b]) => `<b>${esc(a)}</b> → <b>${esc(b)}</b>`).join(", ")}` : ""}.</span>` : "")(conEmblema(c, cm.final, cm.nvFin))), "final" + (cm.rr && cm.nvFin === cm.N ? " roll" : ""), cm.final.filter(n => !ult.includes(n)));
   if (cm.planB) h += `<div class="planb">` + fila(`Plan B · si no llegás a nivel ${cm.nvFin}`, `quedate en ${cm.planB.length}`, cm.planB,
     `Sin oro o sin vida para subir: armá este tablero y roleá para 2★. Ítems en <b>${esc(cm.hB)}</b>.`) + `</div>`;
-  return h + htmlParecidas(c, ult);
+  return h + (sinOtras ? "" : htmlParecidas(c, ult));
+}
+// comp sugerida: las otras que también encajan con lo que tenés, para elegirlas de un toque (8/12: el usuario iba por
+// Clásica Jhin y la sugerida era Clásica Renata, que comparte casi todo; la de Jhin quedaba perdida en la lista)
+function htmlTambien(fija, list) {
+  const vistos = new Set([pretty((fija.carries || [])[0] || "")]);
+  const otras = list.filter(c => c !== fija && c.tipo === "web" && c.own.length >= 3 && c.pts >= fija.pts - 4)
+    .filter(c => { const k = pretty((c.carries || [])[0] || c.name); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(0, 3);
+  if (!otras.length) return "";
+  return `<div class="tambien"><span>También encajan:</span>${otras.map(c => `<button class="pill" data-comp="${esc(c.name)}" title="Usar esta comp">${tile((c.carries || c.units)[0])}${esc(c.name)} <em>${c.own.length}/${c.units.length}</em></button>`).join("")}</div>`;
 }
 // otras comps a las que podés pasarte con lo que ya armaste (comparten más unidades con tu mid y lo que tenés)
 function htmlParecidas(c, mid) {
@@ -822,15 +1057,153 @@ function estrategia(c) {
     ["Cómo rolear", `Primero ${ca} de 2★ y una línea de adelante que aguante. Los ítems, al que los lleve mientras tanto.`],
     ["Después", "Estabilizado, volvé a juntar oro y subí a 9 si podés para meter unidades de 5."]] };
 }
+// desbloqueables: qué hay que hacer ANTES para tenerlos, en orden (8/12: la comp de Lulu necesita a Kobuko, que sale
+// poniéndole 1 objeto a un Ziggs 2★, y Hyperpop activo; eso no estaba en ningún lado). Sale del texto de "u" en datos.js:
+// campeones nombrados (si están bloqueados, primero sus pasos) y rasgos "activos" (si no alcanzan los libres, los que faltan).
+const nombraA = (txt, n) => { const nm = pretty(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return new RegExp(`(^|[^\\p{L}])${nm}([^\\p{L}]|$)`, "u").test(txt); };
+// pref: {campeón: orden} = los de la comp primero, después los del camino (11/12: para Galio decía "Vocalista 2: Elise +
+// Sett", "Guardaespaldas 2: Kennen + Lillia"… campeones que la comp no juega; ahora usa los de la comp)
+function pasosDesbloqueo(n, hechos = new Set(), prof = 0, pref = {}) {
+  n = pretty(n); const u = info(n).u; if (!u || hechos.has(n) || prof > 4) return [];
+  hechos.add(n);
+  const pasos = [], todos = Object.keys(D.champs);
+  // campeones que nombra ("Ziggs 2★ con 1 objeto", "Alune o Yone 2★"): con "o" alcanza uno libre
+  const nom = todos.filter(m => m !== n && nombraA(u, m));
+  const libresN = nom.filter(m => !info(m).u);
+  if (!(/ o /.test(u) && libresN.length)) for (const m of nom) if (info(m).u) pasos.push(...pasosDesbloqueo(m, hechos, prof + 1, pref));
+  // rasgos que tienen que estar activos
+  if (/activo|Hype/i.test(u)) {
+    const rasgos = [...new Set(todos.flatMap(traitsOf))].filter(t => u.toLowerCase().includes(t.toLowerCase()));
+    for (const t of rasgos) {
+      const nvA = +(u.match(/nivel\s+(\d+)/i) || [])[1] || 9, cmA = (COSTO_NIVEL[nvA] || 5) + 1;
+      const bp = (cortesDe(t) || [1])[0], miembros = todos.filter(m => m !== n && traitsOf(m).includes(t) && cost(m) <= cmA);
+      const libres = miembros.filter(m => !info(m).u || hechos.has(m));
+      const orden = (a, b) => (pref[a] ?? 9) - (pref[b] ?? 9) || cost(a) - cost(b);
+      const faltan = miembros.filter(m => !libres.includes(m)).sort(orden).slice(0, Math.max(0, bp - libres.length));
+      for (const m of faltan) pasos.push(...pasosDesbloqueo(m, hechos, prof + 1, pref));
+      const con = [...libres, ...faltan].sort(orden).slice(0, bp);
+      pasos.push({ n: null, t, html: `Activá <b>${esc(t)} ${bp}</b>${con.length ? `: ${con.map(esc).join(" + ")}` : ""}` });
+    }
+  }
+  // "5 Pop Playero o Coloso distintos, nivel 7" (11/12, Zac: el usuario vendió a Taric y no salía; la guía no decía cuáles):
+  // N campeones DISTINTOS de esos rasgos en el tablero a la vez → cuáles poner (los de la comp primero)
+  const md = u.match(/(\d+)\s+(.+?)\s+distint/i);
+  if (md) {
+    const N = +md[1], rs = [...new Set(todos.flatMap(traitsOf))].filter(t => md[2].toLowerCase().includes(t.toLowerCase()));
+    const orden = (a, b) => (pref[a] ?? 9) - (pref[b] ?? 9) || cost(a) - cost(b);
+    // los que se consiguen a ese nivel (en nivel 7 no un Vi de 5)
+    const nv = +(u.match(/nivel\s+(\d+)/i) || [])[1] || 9, cmax = (COSTO_NIVEL[nv] || 5) + 1;
+    const ms = todos.filter(m => m !== n && (!info(m).u || hechos.has(m)) && cost(m) <= cmax && traitsOf(m).some(t => rs.includes(t))).sort(orden);
+    if (rs.length && ms.length >= N) {
+      const deComp = ms.slice(0, N).filter(m => (pref[m] ?? 9) <= 2).length;
+      pasos.push({ n: null, t: rs[0], html: `Tené <b>${N} distintos</b> de ${rs.map(esc).join(" o ")} en el tablero a la vez: ${ms.slice(0, N).map(esc).join(" + ")}`
+        + (deComp < N ? ` <span class="dim">(la comp no trae ${N}: no vendas los de relleno que sirvan y sumá otros baratos)</span>` : "") });
+    }
+  }
+  pasos.push({ n, html: `<b>${esc(n)}</b>: ${esc(u)}` });
+  return pasos;
+}
+function htmlDesbloqueos(c, us) {
+  const bloq = [...new Set(us.map(pretty))].filter(n => info(n).u);
+  if (!bloq.length) return "";
+  const hechos = new Set(), pref = {}, mios = new Set(owned());
+  // primero los de la comp (0), los que ya tenés (1), los del camino (2)
+  us.map(pretty).forEach((n, i) => { const r = i < c.units.length ? 0 : 2; pref[n] = Math.min(pref[n] ?? 9, r); });
+  for (const n of mios) pref[n] = Math.min(pref[n] ?? 9, 1);
+  const grupos = bloq.sort((a, b) => cost(a) - cost(b)).map(n => [n, pasosDesbloqueo(n, hechos, 0, pref)]).filter(([, p]) => p.length);
+  // 12/12: plegado por defecto (una fila con las caritas); "cómo" abre la lista
+  const plano = h => h.replace(/<[^>]+>/g, "");
+  const nG = grupos.length;
+  const tit = (n, ps) => `${esc(n)}: ${esc(ps.map(p => plano(p.html)).join(" → "))}`;
+  const chev = `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const lock = `<svg class="lk" width="12" height="12" viewBox="0 0 12 12"><rect x="2.5" y="5.5" width="7" height="5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+  // 13/12: diseño 2 de 5 (como las cabeceras de Armar / Rivales)
+  const cab = `<div class="desbtog" id="desbtog"><span class="dlk">${lock}</span><span class="dtx"><b>Para desbloquear</b><small>${nG === 1 ? "1 campeón no sale" : nG + " campeones no salen"} en la tienda</small></span><span class="dcs">${grupos.map(([n, ps]) => `<span class="dc" title="${tit(n, ps)}"><img src="${esc(icono(n))}" alt="" onerror="this.style.visibility='hidden'"></span>`).join("")}</span><span class="dv${S.desbAb ? " ab" : ""}">${chev}</span></div>`;
+  if (!S.desbAb) return `<div class="desb pleg">${cab}</div>`;
+  return `<div class="desb">${cab}` +
+    grupos.map(([n, ps]) => ps.length === 1 ? `<div class="desb-g"><div class="desb-h">${tile(n)}<span>${ps[0].html}</span></div></div>`
+      : `<div class="desb-g"><div class="desb-h">${tile(n)}<b>${esc(n)}</b><span class="dim">· ${ps.length} pasos, en orden</span></div><ol>${ps.map(p =>
+      `<li>${p.n ? `<img src="${esc(icono(p.n))}" alt="" onerror="this.remove()">` : p.t ? iconoRasgo(p.t) : ""}<span>${p.html}</span></li>`).join("")}</ol></div>`).join("") + `</div>`;
+}
 // Guía: el camino nivel por nivel (y a qué otras comps pasarte)
+// ---------- emblema que te salió (11/12): se suma a la comp y, SOLO en ese caso, el final puede cambiar ----------
+// S.emb = rasgos de los emblemas que tenés (de la partida, no de la comp: sirven si te pasás a otra)
+S.emb = (() => { try { const g = JSON.parse(localStorage.getItem("tft_emb")); return g && Date.now() - g.t < 45 * 60000 ? g.r || [] : []; } catch { return []; } })();
+const guardarEmb = () => { try { localStorage.setItem("tft_emb", JSON.stringify({ t: Date.now(), r: S.emb })); } catch {} };
+// cuenta sinergias con los emblemas puestos (cada emblema en alguien de "us" que no tenga ese rasgo)
+function contarEmb(us, embs, c) {
+  const cnt = contar(us), usados = new Set(), quien = [];
+  for (const t of embs) {
+    const q = us.filter(n => !usados.has(n) && !traitsOf(n).includes(t))
+      .sort((a, b) => ((c?.carries || []).includes(a)) - ((c?.carries || []).includes(b)) || (rol(a, c) === "frente" ? -1 : 0) - (rol(b, c) === "frente" ? -1 : 0) || cost(b) - cost(a))[0];
+    if (q) { usados.add(q); cnt[t] = (cnt[t] || 0) + 1; quien.push([t, q]); }
+  }
+  return { cnt, quien };
+}
+function conEmblema(c, final, nvFin) {
+  const embs = S.emb || []; if (!embs.length) return null;
+  const W = contar(final), fijos = new Set((c.carries || []).map(pretty));
+  const valor = us => { let s = 0;
+    for (const [t, v] of Object.entries(contarEmb(us, embs, c).cnt)) { const bp = cortesDe(t); if (!bp) continue;
+      const k = bp.filter(b => b <= v).length; for (let i = 1; i <= k; i++) s += (W[t] ? 1.5 : 1) * Math.sqrt(i) * (embs.includes(t) ? 1.25 : 1); }
+    return s; };
+  const cmax = Math.min(5, (COSTO_NIVEL[nvFin] || 4) + 1), mios = new Set(owned());
+  const pool = Object.keys(D.champs).filter(n => traitsOf(n).length && cost(n) <= cmax && (!info(n).u || mios.has(n) || final.includes(n)));
+  // hasta 2 cambios, solo si mejoran de verdad (cada uno +1 de valor); los carries no se tocan
+  let us = final.slice(), base = valor(us); const cambios = [];
+  for (let v = 0; v < 2; v++) {
+    let mejor = null;
+    for (let i = 0; i < us.length; i++) { if (fijos.has(us[i])) continue;
+      for (const n of pool) { if (us.includes(n)) continue; const pr = us.slice(); pr[i] = n;
+        const p = valor(pr) + (mios.has(n) ? 0.3 : 0) - cost(n) * 0.05; if (p > base + 1 && (!mejor || p > mejor.p)) mejor = { p, i, n }; } }
+    if (!mejor) break;
+    cambios.push([us[mejor.i], mejor.n]); us[mejor.i] = mejor.n; base = valor(us);
+  }
+  const antes = contar(final), { cnt, quien } = contarEmb(us, embs, c);
+  const sube = Object.entries(cnt).filter(([t, v]) => { const bp = cortesDe(t) || []; return bp.filter(b => b <= v).length > bp.filter(b => b <= (antes[t] || 0)).length; })
+    .map(([t, v]) => [t, antes[t] || 0, v]);
+  // otro rumbo: comps de la web que juegan esos rasgos (con lo que tenés primero)
+  const rumbo = compsWeb().filter(x => x.name !== c.name && embs.some(t => Object.keys(sinComp(x)).some(y => key(y) === key(t))))
+    .map(x => ({ x, n: x.units.filter(u => mios.has(u)).length })).sort((a, b) => b.n - a.n || "OPS+SABCD".indexOf(a.x.tier) - "OPS+SABCD".indexOf(b.x.tier)).slice(0, 3);
+  return { us, cambios, quien, sube, rumbo };
+}
+// 12/12: los emblemas de la partida como cuadraditos al final de "Te faltan" (+ uno punteado para sumar)
+const embKey = t => Object.keys(X.emblema || {}).find(k => rasgoEmblema(k) === t);
+function embTiles() {
+  const embs = S.emb || [];
+  return embs.map((t, i) => { const k = embKey(t);
+    return `<div class="t embt" data-embx="${i}" title="Emblema de ${esc(t)} · tocá para sacarlo"><div class="p">${k ? itIc(k, "ic") : ""}</div><span class="n">${esc(t)}</span></div>`; }).join("")
+    + (embs.length < 3 ? `<div class="t embt mas" data-embtop="1" title="¿Te salió un emblema? Sumalo a la comp"><div class="p">+</div><span class="n">Emblema</span></div>` : "")
+    + (S.embPickTop ? `<div class="embpick top">${Object.keys(X.emblema || {}).map(k => `<button data-embsel="${esc(k)}" title="${esc(itNom(k))}">${itIc(k)}<span>${esc(rasgoEmblema(k))}</span></button>`).join("")}</div>` : "");
+}
+function htmlEmblema(c, cm) {
+  // 12/12: el emblema se suma con el cuadradito de "Te faltan"; acá solo va el resultado (y nada si no hay emblema)
+  const embs = S.emb || [];
+  if (!embs.length) return "";
+  let h = `<div class="emb"><div class="emb-h"><b>Con tu emblema</b>${embs.map(t => `<span class="embc">${iconoRasgo(t)}${esc(t)}</span>`).join("")}</div>`;
+  const r = conEmblema(c, cm.final, cm.nvFin);
+  if (r) {
+    h += `<div class="emb-r">`;
+    h += r.quien.length ? `<div>Ponéselo a ${r.quien.map(([t, n]) => `<b>${esc(n)}</b> (${esc(t)})`).join(", ")}.</div>` : `<div class="dim">Nadie de la comp puede llevarlo (todos ya son de ese rasgo).</div>`;
+    if (r.sube.length) h += `<div>Sube: ${r.sube.map(([t, a, d]) => `${iconoRasgo(t)}<b>${esc(t)}</b> ${a} → ${d}`).join(" · ")}</div>`;
+    h += r.cambios.length ? `<div class="emb-cam">Cambiá en el final: ${r.cambios.map(([a, b]) => `sacá <b>${esc(a)}</b>, poné <b>${esc(b)}</b>`).join("; ")}.</div><div class="units">${r.us.map(n => tile(n, { cls: r.cambios.some(([, b]) => b === n) ? "nuevo" : "" })).join("")}</div>`
+      : `<div class="dim">Con el emblema no hace falta cambiar a nadie: la comp queda igual.</div>`;
+    if (r.rumbo.length) h += `<div class="emb-otro"><span>Otro rumbo con ese emblema:</span>${r.rumbo.map(({ x, n }) => `<button class="pill" data-comp="${esc(x.name)}" title="Usar esta comp">${tile((x.carries || x.units)[0])}${esc(x.name)}${n ? ` <em>${n}/${x.units.length}</em>` : ""}</button>`).join("")}</div>`;
+    h += `</div>`;
+  }
+  return h + `</div>`;
+}
 function htmlGuia(c) {
   S.nivSel = 0;
   if (c.tipo === "mio") return `<div class="hint">Elegí una comp para ver el camino nivel por nivel.</div>`;
   // sin progresión de OP.GG, el tablero de cada nivel sale del Camino del programa (ubicados solos)
   const pr = progDe(c) || progPrograma(c);
   // arriba el tablero de OP.GG del nivel elegido; abajo el camino nivel por nivel (texto), con ese nivel marcado
-  const h = htmlProg(c, pr);
-  return h + htmlCamino(c, pr);
+  // desbloqueables de la comp (de la comp y de todos los niveles del camino), en su caja aparte arriba
+  const cm = pr && !pr.prog ? caminoOpgg(c, pr) : camino(c);
+  const h = htmlProg(c, pr, htmlDarItems(c), cm);
+  const us = [...c.units, ...cm.final, ...cm.pasos.flatMap(p => p.us)];
+  return htmlDesbloqueos(c, us) + htmlEmblema(c, cm) + h + htmlCamino(c, pr);
 }
 
 // ---------- progresión por nivel de OP.GG ("Picks de Challenger", ui/progresion.js, se baja con bajar_progresion.py) ----------
@@ -888,7 +1261,7 @@ function progPrograma(c) {
   }
   return { b, no, prog: true };
 }
-function htmlProg(c, pr) {
+function htmlProg(c, pr, lado = "", cm = null) {
   const nvs = Object.keys(pr.b).map(Number).sort((a, b) => a - b);
   S.nivP ||= {};
   const nv = nvs.includes(S.nivP[c.name]) ? S.nivP[c.name] : nvs[0];
@@ -898,6 +1271,8 @@ function htmlProg(c, pr) {
   const ahora = new Set(us.map(u => u.n));
   const entran = ant ? us.map(u => u.n).filter(n => !antes.has(n)) : [], salen = [...antes].filter(n => !ahora.has(n));
   const ok = new Set(owned().map(key)), hay = ok.size > 0, en = {};
+  // ✓ = se queda hasta la comp final · − = temporal (sale más adelante)
+  const nvMax = nvs[nvs.length - 1], fijos = new Set([...(pr.b[nvMax] || []).map(u => champProg(u[0])), ...(cm?.final || [])].map(key));
   for (const u of us) en[u.f * 7 + u.col] = u;
   let hex = `<div class="hexb">`;
   for (let f = 0; f < 4; f++) {
@@ -906,7 +1281,7 @@ function htmlProg(c, pr) {
       const u = en[f * 7 + col];
       if (!u) { hex += `<div class="hx pv"></div>`; continue; }
       hex += `<div class="hx u pv${hay && !ok.has(key(u.n)) ? " falta" : ""}${entran.includes(u.n) ? " nuevo" : ""}" style="--cc:var(--c${cost(u.n)})" data-tip="${esc(u.n)}">
-        <div class="in">${esc(mono(u.n))}<img src="${esc(icono(u.n))}" alt="" onerror="this.remove()"></div>${entran.includes(u.n) ? `<span class="nvo">+</span>` : ""}<span class="nm">${esc(u.n)}${u.st > 1 ? ` <b class="estr">${"★".repeat(u.st)}</b>` : ""}</span>
+        <div class="in">${esc(mono(u.n))}<img src="${esc(icono(u.n))}" alt="" onerror="this.remove()"></div>${entran.includes(u.n) ? `<span class="nvo">+</span>` : ""}${nv === nvMax ? "" : fijos.has(key(u.n)) ? `<span class="fjo" title="Se queda hasta la comp final">✓</span>` : `<span class="fjo tmp" title="Temporal: sale más adelante">−</span>`}<span class="nm">${esc(u.n)}</span>
         ${u.its.length ? `<span class="its">${u.its.map(k => `<img src="items/${k.toLowerCase()}.png" alt="">`).join("")}</span>` : ""}</div>`;
     }
     hex += `</div>`;
@@ -914,25 +1289,40 @@ function htmlProg(c, pr) {
   hex += `</div>`;
   const sins = Object.entries(contar([...ahora])).map(([t, v]) => { const bp = cortesDe(t); return bp && bp[0] <= v ? [t, v] : null; }).filter(Boolean).sort((a, b) => b[1] - a[1])
     .map(([t, v]) => `<span class="mini">${iconoRasgo(t)}${esc(t)} <b>${v}</b></span>`).join("");
+  // los que llevan ítems en este nivel pero no son de los que se quedan con la build (ej. Sett en nivel 4 de Renekton):
+  // los tienen prestados hasta que llegue el carry
+  const duenos = new Set(holdersDe(c).map(key));
+  const prest = us.filter(u => u.its.length && !duenos.has(key(u.n))).map(u => u.n);
+  const falta1 = holdersDe(c).filter(n => !ahora.has(n));
+  const tempo = prest.length ? `<div class="tempo"><b>${prest.map(esc).join(", ")}</b> ${prest.length > 1 ? "llevan" : "lleva"} los ítems por ahora${falta1.length ? (f2 => f2.every(n => S.copies[pretty(n)]) ? `. Ya tenés a <b>${f2.map(esc).join(" / ")}</b>: cuando entren al tablero, pasáselos` : `, hasta que tengas a <b>${f2.map(esc).join(" / ")}</b>: después se los pasás`)(falta1.slice(0, 2)) : ": después se los pasás al carry"}.</div>` : "";
   const cambio = (entran.length ? `Entran <b>${entran.map(esc).join(", ")}</b>` : "") + (salen.length ? `${entran.length ? " · " : ""}salen ${salen.map(esc).join(", ")}` : "");
-  return `<div class="sub">Progresión <span>${pr.prog ? "armada por el programa (OP.GG no tiene esta comp)" : `OP.GG · ${esc(pr.titulo)}${pr.n ? ` · ${esc(pr.n)}` : ""}`}</span></div>
-    <div class="nivt">${nvs.map(n => `<button class="${n === nv ? "on" : ""}" data-nivp="${n}">Niv. ${n}</button>`).join("")}</div>
+  // "Progresión" con los niveles al lado (de dónde sale, solo al pasar el mouse); la nota arriba; abajo del tablero, en su
+  // misma columna: quién lleva los ítems prestados, las sinergias y quién entra / sale
+  const fuente = pr.prog ? "Armada por el programa (OP.GG no tiene esta comp)" : `OP.GG · ${pr.titulo}${pr.n ? ` · ${pr.n}` : ""}`;
+  // 12/12: el usuario eligió el diseño "apilado" (de 5 que se probaron): tablero grande, abajo la info y abajo de todo
+  // "A quién dárselos" en dos columnas
+  const info = tempo + (sins ? `<div class="psins">${sins}</div>` : "") + (cambio ? `<div class="pcambio">${cambio}.</div>` : "");
+  return `<div class="phead"><b title="${esc(fuente)}">Progresión</b>
+    <div class="nivt">${nvs.map(n => `<button class="${n === nv ? "on" : ""}" data-nivp="${n}">Niv. ${n}</button>`).join("")}</div></div>
     ${pr.no[nv] ? `<div class="pnota">${esc(pr.no[nv])}</div>` : ""}
-    ${hex}
-    <div class="tabs" style="justify-content:center">${sins}</div>
-    ${cambio ? `<div class="pcambio">${cambio}.</div>` : ""}`;
+    ${lado ? `<div class="pgrid v1"><div class="pa-hex">${hex}</div><div class="pa-info">${info}</div><div class="pa-it pder">${lado}</div></div>` : hex + info}`;
 }
 // Plan: cómo se juega la comp (pasos por etapa), cuándo subir de nivel y las chances de la tienda
 function htmlPlan(c) {
   const propias = c.guia || X.guiaComp[c.name] || [], est = c.tipo !== "mio" && estrategia(c);
-  let h = est ? `<div class="sub">${esc(est.titulo)}</div>` + est.pasos.map(([a, b]) => `<div class="paso"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("") : "";
-  if (propias.length) h += `<div class="sub">De esta comp</div>` + propias.map((t, i) => `<div class="paso"><b class="num">${i + 1}.</b><span>${esc(t)}</span></div>`).join("");
-  h += `<div class="sub">Subir de nivel</div><div class="nivs">${(est?.niveles || X.niveles).map(([r, n]) => `<span class="niv">${r} → <b>${n}</b></span>`).join("")}</div>`;
-  // en qué nivel conviene rolear según el costo de los carries
-  const cc = [...new Set((c.carries || []).map(cost))].sort();
-  h += `<div class="sub">Chances de la tienda</div>
-    <table class="odds"><tr><th>Nivel</th>${[1, 2, 3, 4, 5].map(k => `<th><i style="background:var(--c${k})"></i>${k}</th>`).join("")}</tr>
-    ${Object.entries(X.odds).map(([nv, o]) => `<tr><td>${nv}</td>${o.map((v, i) => `<td class="${cc.includes(i + 1) ? "hi" : ""}">${v}%</td>`).join("")}</tr>`).join("")}</table>`;
+  // 12/12 (el usuario la veía muy larga): pasos en lista compacta, "Subir de nivel" en el mismo renglón del título y la
+  // tabla de chances DADA VUELTA (niveles en columnas, costos en filas: 6 filas en vez de 11)
+  let h = est ? `<div class="sub">${esc(est.titulo)}</div><div class="pasos2">` + est.pasos.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("") + `</div>` : "";
+  if (propias.length) h += `<div class="sub">De esta comp</div><div class="pasos2 num">` + propias.map((t, i) => `<div><b>${i + 1}.</b><span>${esc(t)}</span></div>`).join("") + `</div>`;
+  h += `<div class="sub subniv">Subir de nivel<span class="nivs">${(est?.niveles || X.niveles).map(([r, n]) => `<span class="niv">${r} → <b>${n}</b></span>`).join("")}</span></div>`;
+  // en qué nivel conviene rolear según el costo de los carries; la columna del nivel de rolear del plan va marcada
+  const cc = [...new Set((c.carries || []).map(cost))].sort(), nivs = Object.keys(X.odds);
+  // 12/12: la columna marcada es el nivel de rolear del plan; tocando otro nivel se marca ese (otra vez = vuelve al del plan)
+  const nr = (S.oddsNv || {})[c.name] || +((planDe(c)?.et || "").match(/\d+/) || [])[0] || 0;
+  h += `<div class="sub">Chances de la tienda <span class="dim">· % por costo en cada nivel</span></div>
+    <table class="odds odds2"><tr><th></th>${nivs.map(nv => `<th class="${+nv === nr ? "rl" : ""}" data-odnv="${nv}" title="Ver nivel ${nv}">${nv}</th>`).join("")}</tr>
+    ${[0, 1, 2, 3, 4].map(i => `<tr class="${cc.includes(i + 1) ? "hi" : ""}"><td><i style="background:var(--c${i + 1})"></i>${i + 1}</td>${nivs.map(nv => { const v = X.odds[nv][i] || 0;
+      return `<td class="${v ? "" : "cero"}${+nv === nr ? " rl" : ""}" data-odnv="${nv}">${v || "–"}</td>`; }).join("")}</tr>`).join("")}</table>`;
   // crafteos: pasando el mouse por un componente sale con qué se combina (cartel #tipc)
   h += `<div class="sub">Crafteos <span class="dim">· pasá el mouse por un componente</span></div>
     <div class="comps crf">${X.comp.map(k => `<span class="cb on" data-tipc="${k}"><img class="ic" src="items/${k.toLowerCase()}.png" alt=""></span>`).join("")}</div>`;
@@ -944,19 +1334,27 @@ const pc = v => v == null ? "–" : (v * 100 >= 10 ? Math.round(v * 100) : (v * 
 const miles = n => (n || 0).toLocaleString("es-AR");
 const EMB = { Renegade: "Renegado", Swiftstriker: "Atacante Veloz", Juggernaut: "Coloso", Oceansong: "Pop Playero", Bodyguard: "Guardaespaldas",
   Trickshot: "Tirotruco", Arcanist: "Arcanista", Slayer: "Fulminador", Prodigy: "Prodigio", Classical: "Sinfonía", Frontman: "Vocalista", TrueDamage: "True Damage",
-  IllBeats: "Illbeats", Heartsteel: "Heartsteel", KDA: "K/DA" };
+  IllBeats: "Illbeats", Heartsteel: "Heartsteel", KDA: "K/DA",
+  // claves internas de Riot del Set 19 (Data Dragon 16.24): Mosher = Fulminador, DemonVision = Rock, Virtuosos = Sinfonía
+  Mosher: "Fulminador", DemonVision: "Rock", Virtuosos: "Sinfonía", Oceansong: "Pop Playero", Choreographer: "Coreografía", Jazz: "Jazz",
+  Manager: "Mánager", Hitmaker: "Hitmaker", Pentakill: "Pentakill", IonicSpark: "Ionic Spark" };
 const itNomSt = k => { const m = k.match(/^(.*?)19_Emblem$/); return m ? "Emblema " + (EMB[m[1]] || m[1]) : itNom(k); };
 const lineaStats = st => st && st.n ? `<div class="stl"><span title="Posición media">Pos. <b>${st.avg?.toFixed(2)}</b></span><span>Top 4 <b>${pc(st.top4)}</b></span>
   <span>Victoria <b>${pc(st.win)}</b></span><span title="Partidas en las que se jugó">Selección <b>${pc(st.pick)}</b></span><span>Partidas <b>${miles(st.n)}</b></span></div>` : "";
 function htmlStats(c) {
-  const og = c.og;
-  if (!og?.us) return `<div class="hint">OP.GG no tiene stats de esta comp.</div>`;
-  const us = og.us, lista = c.units.filter(u => us[pretty(u)]);
+  // 12/12: TODOS los de la comp. Si OP.GG no trae a ese campeón en esta comp (o la comp no es de OP.GG), van sus stats
+  // de todas las partidas (campeones.js: % de uso de cada ítem y mejora = pos. media del campeón − pos. con ese ítem)
+  const og = c.og || {}, us = {};
+  for (const n of c.units) { const o = og.us?.[pretty(n)], g = window.CAMP?.c?.[pretty(n)];
+    if (o?.it?.length) us[pretty(n)] = o;
+    else if (g?.it?.length) us[pretty(n)] = { n: g.n, glob: true, it: g.it.filter(([k]) => X.receta[k] || X.unico?.[k]).slice(0, 6).map(([k, u, p]) => [k, u, g.avg != null && p != null ? g.avg - p : null, null]) }; }
+  const lista = [...new Set(c.units)].filter(u => us[pretty(u)]);
+  if (!lista.length) return `<div class="hint">No hay stats de esta comp.</div>`;
   if (!lista.includes(S.statU)) S.statU = (c.carries || []).find(u => lista.includes(u)) || lista[0];
   const u = us[pretty(S.statU)] || { it: [] };
-  let h = lineaStats(og.st);
+  let h = lineaStats(og.st) || `<div class="hint" style="padding-top:0">OP.GG no tiene stats de la comp entera: abajo, los de cada campeón.</div>`;
   h += `<div class="stu">${lista.map(n => `<button class="stb${n === S.statU ? " on" : ""}" data-stu="${esc(n)}" title="${esc(n)}">${tile(n, {})}</button>`).join("")}</div>`;
-  h += `<div class="sub">${esc(S.statU)}${u.star ? ` <span class="estr">${"★".repeat(u.star)}</span>` : ""}<span class="dim"> · ${miles(u.n)} partidas</span></div>`;
+  h += `<div class="sub">${esc(S.statU)}${u.star ? ` <span class="estr">${"★".repeat(u.star)}</span>` : ""}<span class="dim"> · ${miles(u.n)} partidas${u.glob ? " · en todas las comps" : ""}</span></div>`;
   if (u.it.length) h += `<table class="stt"><tr><th>Objeto</th><th title="Partidas en las que lo llevaba">Uso</th><th title="Cuánto mejora la posición media">Mejora</th></tr>
     ${u.it.map(([k, hold, d, g]) => `<tr><td>${itIc(k)} ${esc(itNomSt(k))}${g === "core" ? ` <span class="tag">clave</span>` : ""}</td><td>${pc(hold)}</td>
       <td class="${d > 0.05 ? "up" : d < -0.05 ? "dn" : ""}">${d == null ? "–" : (d > 0 ? "+" : "") + d.toFixed(2)}</td></tr>`).join("")}</table>`;
@@ -966,10 +1364,11 @@ function htmlStats(c) {
 function dibujarFija(fija, list) {
   $("fijaP").hidden = !fija;
   if (!fija) return;
-  const tabs = [["items", "Ítems"], ["plan", "Plan"], ...(fija.tipo !== "mio" ? [["guia", "Guía"]] : []), ...(fija.og?.us ? [["stats", "Stats"]] : [])];
-  if (!tabs.some(([t]) => t === S.tab)) S.tab = "items";
+  // 12/12: en el orden de la partida (lo pidió el usuario): Builds, Ítems, Plan, Guía, Stats
+  const tabs = [["builds", "Builds"], ["items", "Ítems"], ["plan", "Plan"], ...(fija.tipo !== "mio" ? [["guia", "Guía"], ["stats", "Stats"]] : [])];
+  if (!tabs.some(([t]) => t === S.tab)) S.tab = "builds";
   $("ptabs").innerHTML = `<b>${esc(fija.name)}${fija.tipo === "mio" ? ` <i style="font-style:normal;color:var(--dim);font-weight:500">· en tiempo real</i>` : ""}</b>` + tabs.map(([t, l]) => `<button class="pill${S.tab === t ? " on" : ""}" data-tab="${t}">${l}</button>`).join("");
-  $("pbody").innerHTML = S.tab === "items" ? htmlItems(fija, list) : S.tab === "guia" ? htmlGuia(fija) : S.tab === "plan" ? htmlPlan(fija) : htmlStats(fija);
+  $("pbody").innerHTML = S.tab === "items" ? htmlItems(fija) : S.tab === "guia" ? htmlGuia(fija) : S.tab === "plan" ? htmlPlan(fija) : S.tab === "builds" ? htmlBuilds(fija) : htmlStats(fija);
 }
 
 // ---------- armar comp con las sinergias que elegís (aumentos / emblemas) ----------
@@ -1027,7 +1426,7 @@ function armarPorSinergias(cnt, nivel) {
     units: elegido, carries, tipo: "propia", conteo: c, sel: [...sel] };
 }
 function htmlArmar() {
-  if (!S.armarAbierto) return `<div class="hint">Tocá para abrir.</div>`;
+  if (!S.armarAbierto) return "";
   const usadas = new Set(Object.values(D.champs).flatMap(v => v.t || []));
   const ts = [...usadas].filter(t => cortesDe(t)).sort((a, b) => a.localeCompare(b));
   let h = `<div class="chips">${ts.map(t => `<button class="chip${S.elegidos[t] ? " on" : ""}" data-sel="${esc(t)}" title="clic: +1 · clic derecho: −1">${iconoRasgo(t)}${esc(t)}${S.elegidos[t] > 1 ? ` <b>×${S.elegidos[t]}</b>` : ""}</button>`).join("")}</div>
@@ -1048,8 +1447,10 @@ function htmlArmar() {
 let pend = null;
 const draw = () => { if (!pend) pend = requestAnimationFrame(() => { pend = null; render(); }); };
 function buy(name) { name = pretty(name); S.veto?.delete(name); S.copies[name] = (S.copies[name] || 0) + 1; (S.compraT ||= {})[name] = Date.now(); S.ver = 10; draw(); }
-function sell(name, k) {
-  if (S.detected.has(name)) (S.veto ||= new Set()).add(name); // lo sacaste vos: que no vuelva solo como "auto"
+function sell(name, k, solo) {
+  // lo sacaste vos: que no vuelva solo como "auto". Si lo sacó el programa (venta detectada, compra falsa) NO: una
+  // venta mal adivinada dejaba a Viego afuera toda la partida aunque el panel lo siguiera mostrando
+  if (!solo && S.detected.has(name)) (S.veto ||= new Set()).add(name);
   S.copies[name] = (S.copies[name] || 0) - (k || S.copies[name] || 0);
   if (S.copies[name] <= 0) { delete S.copies[name]; S.detected.delete(name); S.board.delete(name); }
   if (S.venta && !S.venta.hecho) S.venta = null; // elegiste cuál vendiste: listo
@@ -1069,7 +1470,7 @@ window.onVenta = precio => {
   const cand = candidatosVenta(precio);
   if (cand.length === 1) { // un solo candidato: lo saco solo (con "Deshacer" por si no era)
     const [n, st] = cand[0];
-    sell(n, COPIAS[st]);
+    sell(n, COPIAS[st], true);
     S.venta = { precio, hecho: [n, st] };
   } else if (cand.length) {
     S.venta = { precio, cand: new Set(cand.map(([n, st]) => n + "|" + st)) };
@@ -1092,11 +1493,17 @@ window.onTienda = shop => { (S.vistos ||= new Set()); shop.forEach(n => n && S.v
   S.shop = s; S.lastShop = Date.now(); if (!igual) draw(); };
 window.onCompra = name => buy(name);
 // la "compra" era falsa (la carta volvió a la tienda): saco esa copia
-window.onDescompra = name => { name = pretty(name); if (S.copies[name]) sell(name, 1); };
+window.onDescompra = name => { name = pretty(name); if (S.copies[name]) sell(name, 1, true); };
 // casilleros ocupados en el juego (barritas de vida). La app no sabe quién es quién: el que ya estaba en un
 // casillero que sigue ocupado se queda; los que se movieron van a los casilleros nuevos (tanques adelante).
 window.onPosiciones = p => {
+  if (Date.now() - (S.otraArenaT || 0) < 4000) return; // mirando otra arena: esas barritas no son tuyas
   S.posJuego = p;
+  // banca del juego: cuántos casilleros ocupados (barritas verdes). Solo vale si se repite en 2 lecturas seguidas
+  // (al arrastrar una unidad o en el carrusel cambia un instante)
+  const nb = (p.b || []).length;
+  if (S.bancaPrev === nb) S.bancaJ = { b: p.b || [], t: Date.now() };
+  S.bancaPrev = nb;
   const c = miComp(), units = c.units, cel = p.t || [];
   if (!units.length || cel.length !== units.length) return draw(); // en pelea o leyendo a medias: no tocar
   const antes = posDe(c), pos = {}, libres = new Set(cel);
@@ -1114,7 +1521,25 @@ window.onEstado = e => { S.estado = e; drawStatus(); };
 // sin sinergias (entre rondas, carrusel, pantalla de aumentos) el panel no se ve: se deja el tablero como estaba
 window.onSinergias = T => { T = T || {};
   if (S.sinViejo) { if (Object.keys(T).length && simil(T, S.sinViejo) >= 0.7) return; S.sinViejo = null; } // panel de la partida anterior
+  S.ocultas = T.__ocultas || 0; delete T.__ocultas;
+  if (Object.keys(T).length && esOtraArena(T)) return;
   if (Object.keys(T).length) { S.syn = T; inferirTablero(T); } else if (!S.board.size) S.syn = T; draw(); };
+// Mirando la arena de OTRO jugador el panel de sinergias muestra las de él (9/12, partida 23:06: metía a Jax, Gnar, Kennen,
+// Nasus como "auto" y, con la banca llena, sacaba a Kayn, Yunara y Qiyana que eran tuyos). Es de otro si casi no se parece
+// a tu panel y tus campeones no explican ni la mitad. Si se queda así más de 30 s (cambiaste todo el tablero), se acepta.
+function esOtraArena(T) {
+  if (!S.syn || S.board.size < 2) return false;
+  const tk = new Set(Object.keys(T)), cand = owned().filter(u => traitsOf(u).length && traitsOf(u).every(t => tk.has(t) || t === "Collab"));
+  const cnt = contar(cand), total = Object.values(T).reduce((a, b) => a + b, 0);
+  const expl = Object.entries(T).reduce((a, [t, v]) => a + Math.min(v, cnt[t] || 0), 0);
+  if (simil(T, S.syn) >= 0.45 || expl / Math.max(1, total) >= 0.5) { S.foranea = null; return false; }
+  const ahora = Date.now();
+  if (!S.foranea || simil(S.foranea.T, T) < 0.8) S.foranea = { T, t0: ahora };
+  S.otraArenaT = ahora;
+  if (ahora - S.foranea.t0 > 30000) { S.foranea = null; return false; }
+  if (!S.foranea.avisado) { S.foranea.avisado = 1; api()?.registrar?.("panel de otra arena (no es tu tablero): no lo tomo"); }
+  return true;
+}
 window.onDatos = (d, msg) => {
   if (d && d.champs && Object.keys(d.champs).length > 30) {
     D = d; indexar();
@@ -1145,7 +1570,7 @@ function parecido(r, c) {
 const compDeRival = r => { if (r._rc !== undefined) return r._rc; let m = null, mp = 0; for (const c of compsWeb()) { const p = parecido(r, c); if (p > mp) { mp = p; m = c; } } return (r._rc = m && mp >= 0.35 ? { c: m, p: mp } : null); };
 // cuántos rivales van por la misma comp (o una muy parecida)
 const disputa = c => S.rivales.filter(r => parecido(r, c) >= 0.45);
-window.onRival = syn => {
+window.onRival = syn => { if (syn) delete syn.__ocultas;
   if (!syn || Object.keys(syn).length < 2) return;
   if (S.syn && Object.keys(S.syn).length && simil(syn, S.syn) >= 0.85) return; // es tu propia arena
   const ya = S.rivales.find(r => simil(r.syn, syn) >= 0.7);
@@ -1183,11 +1608,14 @@ function rasgosMesa() {
 const pct0 = p => Math.round(p * 100) + "%";
 function htmlRivales(list, fija) {
   const exp = S.explorando, n = S.rivales.length;
-  let h = `<div class="lbl" style="margin-top:0">Rivales <span>${n ? `${n} rival${n > 1 ? "es" : ""} visto${n > 1 ? "s" : ""}` : ""}</span></div>
-    <div class="rivbar"><button class="pill${exp ? " on" : ""}" id="explorar">${exp ? "Listo, ya los vi" : "Explorar rivales"}</button>
-    ${n ? `<button class="pill" id="riv0">Borrar</button>` : ""}</div>`;
-  if (exp) h += `<div class="hint">Mirá cada arena en el juego (clic en la vida de cada jugador, a la derecha). Leo sus sinergias solas; cuando termines tocá "Listo".</div>`;
-  else if (!n) h += `<div class="hint">En 3-8 / 4-1 tocá "Explorar rivales" y pasá por cada arena: te digo qué está saturado y qué comps quedan libres.</div>`;
+  // cabecera como "Armar comp por sinergias": caritas + título + línea gris + botón a la derecha
+  const caras = (n ? S.rivales.map(r => compDeRival(r)?.c.carries?.[0] || compDeRival(r)?.c.units?.[0]).filter(Boolean) : []).concat(["Jhin", "Viego", "Ashe", "Ahri"]);
+  const vistas = [...new Set(caras)].slice(0, 4);
+  const sub = exp ? "Mirá cada arena en el juego (clic en la vida de cada jugador, a la derecha). Cuando termines tocá \"Listo\"."
+    : n ? `${n} rival${n > 1 ? "es" : ""} visto${n > 1 ? "s" : ""}` : "En 3-8 / 4-1 mirá las otras arenas: te digo qué está saturado y qué queda libre";
+  let h = `<div class="cabx"><div class="ics${n ? "" : " gris"}">${vistas.map(u => `<span><img src="${esc(icono(u))}" alt=""></span>`).join("")}</div>
+    <div class="tx"><span class="at">Rivales</span><span class="as">${sub}</span></div>
+    <div class="rivbar">${n && !exp ? `<button class="pill" id="riv0">Borrar</button>` : ""}<button class="pill${exp ? " on" : ""}" id="explorar">${exp ? "Listo" : "Explorar"}</button></div></div>`;
   if (!n) return h;
 
   // 1) lo que se juega en la mesa
@@ -1222,14 +1650,19 @@ function htmlRivales(list, fija) {
 function dibujarRivales(list, fija) { const el = $("rivP"); if (!el) return; el.innerHTML = htmlRivales(list, fija); }
 
 document.addEventListener("click", e => {
-  if (e.target.id === "explorar") { S.explorando = !S.explorando; api()?.explorar?.(S.explorando); draw(); return; }
+  if (e.target.closest("[data-verdesb]")) { S.desbAb = true; draw(); setTimeout(() => document.querySelector(".desb")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); return; }
+  if (e.target.id === "explorar") { S.explorando = !S.explorando; api()?.explorar?.(S.explorando); draw();
+    if (S.explorando && !api()) simularRivales(); return; }
   if (e.target.id === "riv0") { S.rivales = []; draw(); return; }
   const gm = e.target.closest("[data-gemelo]");
   if (gm) { const n = gm.dataset.gemelo; (S.gemelo ||= {})[traitsOf(n).slice().sort().join("|")] = n; if (S.syn) inferirTablero(S.syn); draw(); return; }
   const s = e.target.closest("[data-sell]"); if (s) return sell(s.dataset.sell, +s.dataset.k || 0);
   const b = e.target.closest("[data-buy]");
   if (b) { const i = +b.dataset.buy, n = S.shop[i]; if (n) { S.shop[i] = null; buy(n); } return; }
-  const a = e.target.closest("[data-add]"); if (a) { buy(a.dataset.add); $("q").value = ""; $("found").innerHTML = ""; return; }
+  const a = e.target.closest("[data-add]"); if (a) { buy(a.dataset.add); cajaAgregar(false); return; }
+  if (e.target.closest("#masc")) { cajaAgregar($("qbox").hidden); return; }
+  if (e.target.closest("[data-quien]")) { cajaAgregar(true); const q = $("q"); q.placeholder = "¿Quién está en la banca? Escribí el nombre…"; q.classList.add("preg");
+    q.scrollIntoView({ block: "center" }); return; }
   if (e.target.closest("#lupa")) { S.buscaAbierta = !(S.buscaAbierta || S.busca); if (!S.buscaAbierta) { S.busca = ""; $("bq").value = ""; } draw(); if (S.buscaAbierta) setTimeout(() => $("bq").focus(), 30); return; }
   if (e.target.id === "bqx") { S.busca = ""; $("bq").value = ""; S.buscaAbierta = false; draw(); return; }
   const f = e.target.closest("[data-f]"); if (f) { S.filtro = f.dataset.f; if (S.filtro === "todas") S.fc = { tier: null, dif: null, niv: null }; S.ver = 10; draw(); return; }
@@ -1244,9 +1677,14 @@ document.addEventListener("click", e => {
   if (np) { const f = analizar().fija; if (f) (S.nivP ||= {})[f.name] = +np.dataset.nivp; draw();
     if (np.classList.contains("etapa")) setTimeout(() => document.querySelector(".nivt")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); return; }
   const iv = e.target.closest("[data-itv]"); if (iv) { S.itv = iv.dataset.itv; guardar("tft_itv", S.itv); draw(); return; }
+  const od = e.target.closest("[data-odnv]");
+  if (od) { const f = analizar().fija; if (f) { S.oddsNv ||= {}; const v = +od.dataset.odnv; S.oddsNv[f.name] = S.oddsNv[f.name] === v ? 0 : v; draw(); } return; }
+  if (e.target.closest("#desbtog")) { S.desbAb = !S.desbAb; draw(); return; }
   const tb = e.target.closest("[data-tab]"); if (tb) { S.tab = tb.dataset.tab; guardar("tft_tab", S.tab); S.selHex = null; draw(); return; }
   const cm = e.target.closest("[data-cmp]"); if (cm) { S.comp[cm.dataset.cmp] = (S.comp[cm.dataset.cmp] || 0) + 1; draw(); return; }
-  if (e.target.id === "cmp0") { S.comp = {}; draw(); return; }
+  if (e.target.id === "cmp0") { S.comp = {}; S.itSel = []; draw(); return; }
+  const ic = e.target.closest("[data-itcat]"); if (ic) { S.itCat = ic.dataset.itcat; draw(); return; }
+  const isl = e.target.closest("[data-its]"); if (isl) { const k = isl.dataset.its; S.itSel ||= []; const i = S.itSel.indexOf(k); i >= 0 ? S.itSel.splice(i, 1) : S.itSel.push(k); draw(); return; }
   if (e.target.id === "posAuto") { delete S.pos[miComp().name]; guardar("tft_pos2", S.pos); S.selHex = null; draw(); return; }
   const hx = e.target.closest("[data-hex]");
   if (hx) {
@@ -1267,8 +1705,20 @@ document.addEventListener("click", e => {
   const nv = e.target.closest("[data-niv]"); if (nv) { S.nivel = +nv.dataset.niv; draw(); return; }
   if (e.target.id === "deshacer") { const [n, st] = S.venta.hecho; S.copies[n] = (S.copies[n] || 0) + COPIAS[st]; S.venta = null; draw(); return; }
   if (e.target.id === "noventa") { S.venta = null; draw(); return; }
+  if (e.target.closest("[data-embadd]")) { S.embPick = !S.embPick; draw(); return; }
+  if (e.target.closest("[data-embtop]")) { S.embPickTop = !S.embPickTop; draw(); return; }
+  const es = e.target.closest("[data-embsel]");
+  if (es) { const t = rasgoEmblema(es.dataset.embsel); if (t && S.emb.length < 3) S.emb.push(t); S.embPick = S.embPickTop = false; guardarEmb(); draw(); return; }
+  const ex = e.target.closest("[data-embx]");
+  if (ex) { S.emb.splice(+ex.dataset.embx, 1); guardarEmb(); draw(); return; }
   const cp = e.target.closest("[data-comp]");
-  if (cp) { S.fija = S.fija === cp.dataset.comp ? null : cp.dataset.comp; draw(); $("addsL").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  // 12/12: desde la lista de abajo el scroll "smooth" no llegaba (es largo y los redibujos del lector lo cortaban a mitad):
+  // salto directo a "Tu comp", y otra vez al toque por si el redibujo movió el alto
+  // 12/12: al elegir una comp se abre directo la pestaña Guía
+  if (cp) { S.fija = S.fija === cp.dataset.comp ? null : cp.dataset.comp; if (S.fija) { S.tab = "guia"; guardar("tft_tab", S.tab); } draw();
+    if (S.fija) { const ir = () => { const sc = document.querySelector(".scroll"), el = $("addsL"); if (sc && el && !el.hidden) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; };
+      ir(); requestAnimationFrame(ir); setTimeout(ir, 120); }
+    return; }
   if (e.target.id === "more") { S.ver += 10; draw(); }
 });
 
@@ -1306,14 +1756,23 @@ document.addEventListener("drop", e => {
 document.addEventListener("dragend", () => { S.arr = null; });
 
 // buscador para agregar a mano
-$("bq").addEventListener("input", () => { S.busca = $("bq").value; S.ver = 10; draw(); });
+// buscando: todas las que coinciden (antes "Arcanólogo Mel" quedaba escondida en "Ver más")
+$("bq").addEventListener("input", () => { S.busca = $("bq").value; S.ver = S.busca.trim() ? 99 : 10; draw(); });
 $("bq").addEventListener("keydown", e => { if (e.key === "Escape") { S.busca = ""; $("bq").value = ""; S.buscaAbierta = false; draw(); } });
+const Q_PH = $("q").placeholder;
+// caja para agregar a mano: escondida, se abre con el "+" de al lado de Tablero (10/12, el usuario no quería la caja siempre)
+function cajaAgregar(abrir) {
+  $("qbox").hidden = !abrir; $("masc").classList.toggle("on", abrir);
+  if (abrir) setTimeout(() => $("q").focus(), 20);
+  else { $("q").value = ""; $("found").innerHTML = ""; $("q").placeholder = Q_PH; $("q").classList.remove("preg"); }
+}
+$("q").addEventListener("blur", () => setTimeout(() => { if (!$("q").value && document.activeElement !== $("q")) cajaAgregar(false); }, 300));
 $("q").addEventListener("input", () => {
   const q = key($("q").value);
   $("found").innerHTML = !q ? "" : Object.keys(D.champs).filter(n => key(n).includes(q)).sort((a, b) => key(a).indexOf(q) - key(b).indexOf(q) || cost(a) - cost(b)).slice(0, 10)
     .map(n => tile(n, { attr: `data-add="${esc(n)}"` })).join("") || `<div class="hint">No encontré "${esc($("q").value)}".</div>`;
 });
-$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const t = $("found").querySelector("[data-add]"); if (t) t.click(); } });
+$("q").addEventListener("keydown", e => { if (e.key === "Escape") return cajaAgregar(false); if (e.key === "Enter") { const t = $("found").querySelector("[data-add]"); if (t) t.click(); } });
 
 const api = () => window.pywebview && window.pywebview.api;
 $("aj").onclick = () => { $("ajustes").hidden = !$("ajustes").hidden; $("aj").classList.toggle("on", !$("ajustes").hidden); };
@@ -1325,7 +1784,7 @@ $("upd").onclick = async () => { if (api()) await api().actualizar_datos(); };
 // (pantalla final, otro game que ya arrancó): esas lecturas se ignoran hasta que el panel cambie de verdad.
 function nuevaPartida() {
   Object.assign(S, { comp: {}, copies: {}, vistos: new Set(), compraT: {}, detT: {}, gemelo: {}, veto: new Set(), venta: null,
-    posJuego: null, rivales: [], fija: null, sugAnt: null, sinViejo: S.syn && Object.keys(S.syn).length ? S.syn : null });
+    posJuego: null, rivales: [], fija: null, sugAnt: null, emb: [], embPick: false, sinViejo: S.syn && Object.keys(S.syn).length ? S.syn : null });
   S.syn = S.syn === null ? null : {};
   S.detected.clear(); S.board.clear();
   if (S.explorando) { S.explorando = false; api()?.explorar?.(false); }
@@ -1335,10 +1794,20 @@ function nuevaPartida() {
   draw();
 }
 $("clr").onclick = () => { nuevaPartida(); $("ajustes").hidden = true; $("aj").classList.remove("on"); };
-$("pau").onclick = async () => { if (api()) { const p = await api().pausar(); $("pau").classList.toggle("on", p); } };
-$("top").onclick = async () => { if (api()) { const t = await api().fijar_arriba(); $("top").textContent = t ? "Fijada" : "Fijar"; $("top").classList.toggle("on", t); } };
+// 12/12: se sacaron los botones Builds, Pausa y Fijada (queda solo Ajustes); la ventana sigue siempre visible
 
 // ---------------- modo prueba (solo en navegador común) ----------------
+// "Explorar rivales" sin el juego: cada 1,2 s "mira" una arena con las sinergias de una comp de la web (a veces repetida)
+function simularRivales() {
+  const cs = compsWeb().filter(c => c.units?.length >= 6).sort(() => Math.random() - 0.5);
+  const elegidas = [cs[0], cs[1], cs[0], cs[2], cs[3], cs[4], cs[1]].filter(Boolean);
+  let i = 0;
+  const paso = () => { if (!S.explorando || i >= elegidas.length) return;
+    const c = elegidas[i++], syn = {};
+    for (const u of c.units.slice(0, 7 + (i % 2))) for (const t of traitsOf(u)) if (t !== "Collab") syn[t] = (syn[t] || 0) + 1;
+    window.onRival(syn); setTimeout(paso, 1200); };
+  setTimeout(paso, 800);
+}
 let demo = null;
 function stopDemo() {
   if (!demo) return;
@@ -1378,7 +1847,7 @@ render();
     const ki = (c?.carries || []).indexOf(pretty(n)), num = ki >= 0 ? ki + 1 : 0;
     const papel = !num ? "" : rol(n, c) === "frente" ? (num === 1 ? "Tanque principal" : `Tanque · ${num}°`) : num === 1 ? "Carry principal" : `Carry · ${num}°`;
     tip.style.setProperty("--cc", `var(--c${cost(n)})`);
-    tip.innerHTML = `<div class="arte"><span class="mono">${esc(mono(n))}</span><img src="${esc(icono(n))}" alt="" onerror="this.remove()"></div>
+    tip.innerHTML = `<div class="arte"><span class="mono">${esc(mono(n))}</span><img class="sp" src="arte/${key(pretty(n))}.png" alt="" onerror="this.onerror=()=>this.remove();this.className='';this.src='${esc(icono(n))}'"></div>
       <div class="rg">${traitsOf(n).map(t => `<i>${iconoRasgo(t)}<span>${esc(t)}</span></i>`).join("")}</div>
       <div class="pie"><b>${esc(pretty(n))}</b><span class="oro">${cost(n)}</span></div>
       ${papel ? `<div class="papel"><i>${num}</i>${papel}</div>` : ""}
@@ -1396,9 +1865,30 @@ render();
   const tc = document.createElement("div"); tc.id = "tipc"; tc.hidden = true; document.body.appendChild(tc);
   let actC = null;
   const sale = (a, b) => Object.keys(X.receta).find(k => { const r = X.receta[k]; return r.length === 2 && ((r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)); });
+  // cartel de la build de un campeón (pestaña Plan → Builds): sus ítems, de qué componentes salen y otros con su %
+  const cartelBuild = el => {
+    const n = el.dataset.tipb, c = compsWeb().find(x => x.name === el.dataset.c) || null;
+    const its = buildDe(n, c), carry = (c?.carries || []).includes(n);
+    const filas = its.map(k => { const r = X.receta[k] || [];
+      const tengo = r.length === 2 && (r[0] === r[1] ? (S.comp[r[0]] || 0) >= 2 : (S.comp[r[0]] || 0) >= 1 && (S.comp[r[1]] || 0) >= 1);
+      return `<div class="fc${tengo ? " si" : ""}">${itIc(k)}<span class="nm">${esc(itNom(k))}</span><span class="rcp">${r.map(x => itIc(x)).join('<span class="mas">+</span>')}</span></div>`; }).join("");
+    const alt = itemsAlt(n, c, its, 3).filter(([k]) => !X.unico?.[k]);
+    // 12/12: artefactos / ítems de apoyo / pergaminos que le sirven (aunque se usen poco): los que arma en OP.GG (con %) y
+    // los artefactos donde está entre los que más los llevan. Van aparte, con borde de otro color (no se arman: salen de yunques)
+    const g0 = window.CAMP?.c?.[pretty(n)], uni = new Map();
+    for (const [k, u] of g0?.it || []) if (X.unico?.[k]) uni.set(k, u);
+    for (const [k, qs] of Object.entries(X.unicoUsan || {})) if (qs.includes(pretty(n)) && !uni.has(k)) uni.set(k, 0);
+    const unis = [...uni].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const filaU = unis.length ? `<div class="unib"><span class="unil">Artefactos que le sirven:</span>${unis.map(([k, u]) => `<span>${itIc(k, "ic uni")}${u >= 0.005 ? Math.round(u * 100) + "%" : ""}</span>`).join("")}</div>` : "";
+    return `<div class="hc"><img class="ic big" src="${esc(icono(n))}" alt=""><div class="hn"><b>${esc(n)}</b><span class="rasb">${traitsOf(n).filter(t => t !== "Collab").map(t => `<span>${iconoRasgo(t)}${esc(t)}</span>`).join("")}</span></div><span class="rolb">${carry ? "carry" : { frente: "tanque", atras: "carry", medio: "apoyo" }[rol(n, c)]}</span></div>${filas}`
+      + (alt.length ? `<div class="altb">También arma:${alt.map(([k, u]) => `<span>${itIc(k)}${Math.round(u * 100)}%</span>`).join("")}</div>` : "") + filaU
+      + ((g => g?.n ? `<div class="glb">En todas las partidas: pos. <b>${g.avg.toFixed(2)}</b> · top 4 <b>${Math.round(g.top4 * 100)}%</b> · ${g.n.toLocaleString("es-AR")}</div>` : "")(window.CAMP?.c?.[pretty(n)]));
+  };
   document.addEventListener("mouseover", e => {
-    const el = e.target.closest?.("[data-tipc]");
+    const el = e.target.closest?.("[data-tipc],[data-tipb]");
     if (!el) { tc.hidden = true; actC = null; return; }
+    if (el.dataset.tipb) { const k = "b:" + el.dataset.tipb; if (k === actC && !tc.hidden) return; actC = k;
+      tc.className = "b"; tc.innerHTML = cartelBuild(el); tc.hidden = false; moverC(e); return; }
     const k = el.dataset.tipc; if (k === actC && !tc.hidden) return; actC = k;
     const filas = X.comp.map(o => [o, sale(k, o)]).filter(([, r]) => r).map(([o, r]) => {
       const tengo = o === k ? (S.comp[o] || 0) >= 2 : (S.comp[o] || 0) >= 1;
@@ -1412,5 +1902,46 @@ render();
     if (x + w > innerWidth - 4) x = e.clientX - w - 14; if (y + h > innerHeight - 4) y = e.clientY - h - 14;
     tc.style.left = Math.max(4, x) + "px"; tc.style.top = Math.max(4, y) + "px"; };
   document.addEventListener("mousemove", moverC);
+})();
+// ventana "Builds" (12/12): todos los campeones por costo; pasando el mouse, el cartel de su build (#tipc)
+function dibujarBuilds() {
+  const sinT = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = sinT($("bldq").value || "").trim(), mios = new Set(owned());
+  const pasa = n => !q || q.split(/\s+/).every(w => sinT([n, ...traitsOf(n)].join(" ")).includes(w));
+  const fija = S.fija ? compsWeb().find(x => x.name === S.fija) : null;
+  $("bldl").innerHTML = [...new Set(Object.keys(D.champs).map(cost))].sort((a, b) => a - b).map(k => {
+    const ns = Object.keys(D.champs).filter(n => cost(n) === k && pasa(n)).sort((a, b) => a.localeCompare(b));
+    return ns.length ? `<div class="bldg c${k}"><div>Costo ${k}</div><div class="bldgr">${ns.map(n =>
+      chBuild(n, fija && fija.units.includes(n) ? fija.name : "", true)).join("")}</div></div>` : "";
+  }).join("") || `<div class="hint">No encontré "${esc($("bldq").value)}".</div>`;
+}
+function abrirBuilds(si) {
+  $("bldv").hidden = !si;
+  if (si) { dibujarBuilds(); setTimeout(() => $("bldq").focus(), 20); } else { const t = document.getElementById("tipc"); if (t) t.hidden = true; }
+}
+$("bldx").addEventListener("click", () => abrirBuilds(false));
+$("bldq").addEventListener("input", dibujarBuilds);
+document.addEventListener("input", e => { if (e.target.id !== "bq2") return;
+  const q = e.target.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  for (const r of document.querySelectorAll("#pbody .brow")) r.hidden = !q.every(w => r.dataset.s.includes(w));
+  for (const g of document.querySelectorAll("#pbody .bgr")) g.hidden = !g.querySelector(".brow:not([hidden])"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bldv").hidden) abrirBuilds(false); });
+document.addEventListener("click", e => { if (e.target.closest("[data-bldall]")) { e.preventDefault(); abrirBuilds(true); } });
+// easter egg: tocar la foto del logo hace un sonido. Si hay ui/sonido.mp3 (o .wav / .ogg) usa ese; si no, una melodía chiquita
+(function () {
+  const lg = document.querySelector(".logo"); if (!lg) return;
+  let ctx = null, ult = 0;
+  const melodia = () => { try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = ctx.currentTime;
+    [[659, 0], [784, .09], [988, .18], [1319, .27]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(.013, t0 + d + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + d + .22);
+      o.connect(g).connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + .25); });
+  } catch (e) {} };
+  const prueba = (l) => { if (!l.length) return melodia(); const a = new Audio(l[0]); a.volume = .05;
+    a.play().catch(() => prueba(l.slice(1))); };
+  lg.addEventListener("click", () => { const ahora = Date.now(); if (ahora - ult < 400) return; ult = ahora;
+    prueba(["sonido.mp3", "sonido.wav", "sonido.ogg"]); });
 })();
 }

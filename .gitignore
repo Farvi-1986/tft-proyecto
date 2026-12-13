@@ -11,3 +11,6 @@ data/ultimo_intento.json
 respaldo/
 .claude/
 _armar_tmp.bat
+data/ventana/
+.vscode/
+data/opgg_dump.json
