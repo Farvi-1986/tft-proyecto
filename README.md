@@ -11,7 +11,7 @@ No toca el juego: no lee su memoria, no hace clics por vos y no usa datos de aum
 
 ---
 
-## ⬇️ [BAJAR EL PROGRAMA (TFTeardopolis.zip, ~130 MB)](https://github.com/Farvi-1986/tft-proyecto/releases/latest/download/TFTeardopolis.zip)
+## ⬇️ [BAJAR EL PROGRAMA (TFTeardopolis.zip, ~145 MB)](https://github.com/Farvi-1986/tft-proyecto/releases/latest/download/TFTeardopolis.zip)
 
 > ⚠️ El botón verde **"Code → Download ZIP"** de esta página baja el código, **NO el programa**. Usá el link de arriba
 > (o la página de **[Releases](https://github.com/Farvi-1986/tft-proyecto/releases/latest)** → `TFTeardopolis.zip`).
