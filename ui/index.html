@@ -898,6 +898,37 @@ table.odds2{font-size:10.5px;table-layout:fixed}
 .prox.pprox{align-items:flex-start}
 .prox.pprox>span:first-child{align-self:center;margin-top:-12px}
 .etapa .bloqav u{display:grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#2a2008}
+/* 13/12: "lo tenés" en el Camino = a color; las que no tenés, apagadas (eligió la 1 de 4). Sin el puntito dorado:
+   quedaba pegado a la marca ✓/−/+ de la carita de al lado y confundía */
+.etapa .units{gap:6px}
+.etapa .t .ok{display:none!important}
+.etapa .t:not(.own) .p{filter:grayscale(1) brightness(.55);opacity:.75}
+.etapa .t:not(.own) .n{color:#6c727c}
+.leyown{margin-left:8px;color:#6c727c}
+/* 13/12: "Con lo que tenés ahora" (caja secundaria abajo de Otras comps) */
+.otras.mias{margin-top:10px;border-color:#24402f}
+.otras.mias .otras-t{color:#9fd7b1}
+/* 13/12: "Si salen, comprá también" un poco más chico */
+.pprox i{width:22px;height:22px;border-radius:4px}
+.pprox .pxn{width:34px;gap:2px}
+.pprox .pxn small{font-size:8.5px;max-width:36px}
+.pprox em{font-size:7.5px;line-height:10px;padding:0 2px;bottom:-4px;right:-4px}
+.prox.pprox{gap:4px}
+/* 13/12: de relleno pero LA TENÉS (Sett en Hyperpop Ziggs): a color como las demás que tenés; queda solo el borde punteado */
+.etapa .t.relleno.own .p{opacity:1;filter:none}
+.etapa .t.relleno.own .n{color:#c9ccd2}
+/* 14/12: Guía fija / Con tu tablero */
+.gseg{margin-top:4px}
+.mantx{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px;font-size:11.5px;color:#8a8f99}
+.mantx>span:first-child{margin-right:2px}
+.mantc{cursor:pointer;border-radius:6px;padding:2px;border:1px solid transparent;opacity:.55;transition:opacity .15s,border-color .15s}
+.mantc:hover{opacity:.85}
+.mantc.on{opacity:1;border-color:#c8aa6e}
+.mantc .t{pointer-events:none}
+.etapa .t.mant .p{outline:2px solid #c8aa6e;outline-offset:1px;filter:none;opacity:1}
+.etapa .t .st{color:#f0c94a}
+.mantn{display:block;margin-top:4px;font-size:11.5px;color:#d9c79c}
+.hx.u.mant .in{box-shadow:0 0 0 2px #c8aa6e}
 </style>
 </head>
 <body>

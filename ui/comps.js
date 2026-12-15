@@ -1,10 +1,10 @@
-// Comps del Set 19, juntadas de varias páginas el 4/12/2026 (actualizadas el 13/12/2026 con OP.GG, seemeta, MetaTFT y emblemcomp: si la comp está en OP.GG, el tier sale de OP.GG):
+// Comps del Set 19, juntadas de varias páginas el 4/12/2026 (actualizadas el 15/12/2026 con OP.GG, seemeta, MetaTFT y emblemcomp: si la comp está en OP.GG, el tier sale de OP.GG):
 //   OP.GG y MetaTFT (tus capturas), seemeta.com y emblemcomp.gg.
 // Además, el helper arma solo las comps "por sinergia" con los datos del juego.
 // carries = orden de prioridad de ítems. threeStar = unidades a llevar a 3 estrellas.
 // Podés agregar las tuyas con el mismo formato.
 // versión del juego de estos datos (se muestra chiquito arriba de las comps). Cambiarla al actualizar las comps.
-window.PARCHE = { set: 19, v: "19.1c", fecha: "13/12/2026" };
+window.PARCHE = { set: 19, v: "19.1c", fecha: "15/12/2026" };
 window.COMPS = [
  {
   "name": "HEARTSTEEL Ahri/Alune",
@@ -631,26 +631,6 @@ window.COMPS = [
    "Yone"
   ],
   "src": "seemeta"
- },
- {
-  "name": "Pop Playero Aurora",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Aurora",
-   "Graves",
-   "Zac",
-   "Shyvana",
-   "Taliyah",
-   "Annie",
-   "Renekton",
-   "Zoe"
-  ],
-  "carries": [
-   "Aurora"
-  ],
-  "src": "MetaTFT"
  },
  {
   "name": "Jazz Zeri",

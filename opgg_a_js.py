@@ -76,7 +76,7 @@ for c in comps:
     for n, cell in c["pos"].items(): cnt[n][cell] += 1
 celda = {n: v.most_common(1)[0][0] for n, v in cnt.items()}
 open(opgg_js, "w", encoding="utf-8").write(
-    "// Bajado de OP.GG (op.gg/es/tft/meta-trends/comps) el 13/12/2026, parche 19.1c.\n"
+    "// Bajado de OP.GG (op.gg/es/tft/meta-trends/comps) el 15/12/2026, parche 19.1c.\n"
     "// pos: casillero 0-27 (fila 0 = adelante). st: stats de la comp. us: por campeón (uso, estrellas, ítems [clave, % uso, Δ posición, grupo]).\n"
     "window.OPGG = " + json.dumps({"comps": comps, "celda": celda}, ensure_ascii=False, separators=(",", ":")) + ";\n")
 print(len(comps), "comps;", len(nuevos), "con stats;", len(viejos), "viejas sin stats")
