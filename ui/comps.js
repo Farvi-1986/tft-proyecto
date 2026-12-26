@@ -1,719 +1,81 @@
-// Comps del Set 19, juntadas de varias páginas el 4/12/2026 (actualizadas el 15/12/2026 con OP.GG, seemeta, MetaTFT y emblemcomp: si la comp está en OP.GG, el tier sale de OP.GG):
-//   OP.GG y MetaTFT (tus capturas), seemeta.com y emblemcomp.gg.
-// Además, el helper arma solo las comps "por sinergia" con los datos del juego.
-// carries = orden de prioridad de ítems. threeStar = unidades a llevar a 3 estrellas.
-// Podés agregar las tuyas con el mismo formato.
-// versión del juego de estos datos (se muestra chiquito arriba de las comps). Cambiarla al actualizar las comps.
-window.PARCHE = { set: 19, v: "19.1c", fecha: "15/12/2026" };
+// Comps de OP.GG, MetaTFT, seemeta y emblemcomp FUSIONADAS por juntar_comps.py (25/12/2026). NO editar a mano: se reescribe.
+// og = id en opgg.js (unidades, tier, ítems y stats salen de ahí). srcs = páginas donde aparece. its = ítems. alt = otras builds: {campeón: [[página, ítems]]}.
+window.PARCHE = { set: 19, v: "19.2b", fecha: "25/12/2026" };
 window.COMPS = [
- {
-  "name": "HEARTSTEEL Ahri/Alune",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Ahri",
-   "Alune",
-   "K'Sante",
-   "Garen",
-   "Dr. Mundo",
-   "Leona",
-   "Yone",
-   "Malzahar",
-   "Nidalee"
-  ],
-  "carries": [
-   "Ahri",
-   "Alune",
-   "K'Sante"
-  ],
-  "src": "OP.GG"
- },
- {
-  "name": "Clásica Jhin",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Jhin",
-   "Thresh",
-   "Vladimir",
-   "Mel",
-   "Galio",
-   "K'Sante",
-   "Nasus",
-   "Lucian",
-   "Smeech"
-  ],
-  "carries": [
-   "Jhin",
-   "Thresh",
-   "Vladimir"
-  ],
-  "src": "OP.GG"
- },
- {
-  "name": "Tirodiestro Vayne",
-  "tier": "S",
-  "diff": "Media",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Vayne",
-   "Zac",
-   "Twisted Fate",
-   "Yorick",
-   "Pyke",
-   "Draven",
-   "Braum",
-   "Gnar",
-   "Olaf"
-  ],
-  "carries": [
-   "Vayne",
-   "Zac",
-   "Twisted Fate"
-  ],
-  "src": "OP.GG"
- },
- {
-  "name": "Coloso Ashe",
-  "tier": "S",
-  "diff": "Fácil",
-  "plan": "Reroll 6",
-  "units": [
-   "Ashe",
-   "Annie",
-   "Lulu",
-   "Taric",
-   "Yorick",
-   "Zac",
-   "Syndra",
-   "Ziggs"
-  ],
-  "carries": [
-   "Ashe",
-   "Annie",
-   "Lulu"
-  ],
-  "threeStar": [
-   "Ashe",
-   "Annie",
-   "Lulu",
-   "Taric"
-  ],
-  "src": "MetaTFT"
- },
- {
-  "name": "Classical Jhin",
-  "tier": "S",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Jhin",
-   "Vladimir",
-   "Thresh",
-   "Nasus",
-   "Lucian",
-   "K'Sante",
-   "Galio",
-   "Mel",
-   "Smeech"
-  ],
-  "carries": [
-   "Jhin"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Choreographer Ahri & Alune",
-  "tier": "S",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Ahri",
-   "Alune",
-   "Garen",
-   "Viego",
-   "Malzahar",
-   "K'Sante",
-   "Yone",
-   "Leona",
-   "Dr. Mundo"
-  ],
-  "carries": [
-   "Ahri"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Jazz Jinx",
-  "tier": "S",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Jinx",
-   "Yuumi",
-   "Shyvana",
-   "Lucian",
-   "Annie",
-   "Galio",
-   "Braum",
-   "Mel",
-   "Smeech"
-  ],
-  "carries": [
-   "Jinx"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Slayer Viego",
-  "tier": "S",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Viego",
-   "Briar",
-   "Amumu",
-   "Kayn",
-   "Camille",
-   "Yone",
-   "Yasuo",
-   "Garen",
-   "Nidalee"
-  ],
-  "carries": [
-   "Viego"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Verdugo Viego",
-  "tier": "A",
-  "diff": "Media",
-  "plan": "Reroll 7",
-  "units": [
-   "Viego",
-   "Amumu",
-   "Briar",
-   "Yasuo",
-   "Yone",
-   "Camille",
-   "Kayn"
-  ],
-  "carries": [
-   "Viego",
-   "Briar",
-   "Amumu"
-  ],
-  "threeStar": [
-   "Viego",
-   "Briar",
-   "Amumu"
-  ],
-  "src": "MetaTFT"
- },
- {
-  "name": "Trickshot Vayne",
-  "tier": "A",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Vayne",
-   "Graves",
-   "Zac",
-   "Taric",
-   "Olaf",
-   "Gnar",
-   "Yorick",
-   "Twisted Fate",
-   "Pyke"
-  ],
-  "carries": [
-   "Vayne"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Hyperpop Ziggs & Seraphine",
-  "tier": "A",
-  "diff": "Fácil",
-  "plan": "Hyper roll",
-  "units": [
-   "Ziggs",
-   "Seraphine",
-   "Teemo",
-   "Kobuko",
-   "Tristana",
-   "Lulu",
-   "Swain",
-   "Garen",
-   "Nidalee"
-  ],
-  "carries": [
-   "Ziggs"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Swiftstriker Ashe",
-  "tier": "A",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Ashe",
-   "Renekton",
-   "Jax",
-   "Taric",
-   "Bardo",
-   "K'Sante",
-   "Galio",
-   "Zac",
-   "Vi"
-  ],
-  "carries": [
-   "Ashe"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Bodyguard Jax",
-  "tier": "A",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Jax",
-   "Seraphine",
-   "Nasus",
-   "Lillia",
-   "Kennen",
-   "Renata Glasc",
-   "K'Sante",
-   "Leona",
-   "Vi"
-  ],
-  "carries": [
-   "Jax"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Swiftstriker Kayle",
-  "tier": "A",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Kayle",
-   "Mel",
-   "Yorick",
-   "Olaf",
-   "Swain",
-   "Galio",
-   "Bardo",
-   "Locke",
-   "Smeech"
-  ],
-  "carries": [
-   "Kayle"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Beach Pop Taliyah",
-  "tier": "B",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Graves",
-   "Taliyah",
-   "Zac",
-   "Zoe",
-   "Taric",
-   "Renekton",
-   "Illaoi",
-   "Yuumi",
-   "Pyke"
-  ],
-  "carries": [
-   "Taliyah"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Swiftstriker Zeri",
-  "tier": "B",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Zeri",
-   "Vi",
-   "Dr. Mundo",
-   "Jax",
-   "Gragas",
-   "Galio",
-   "Bardo",
-   "Leona",
-   "Nunu & Willump"
-  ],
-  "carries": [
-   "Zeri"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Choreographer Ahri & Mel",
-  "tier": "B",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Ahri",
-   "Mel",
-   "Leona",
-   "Viego",
-   "Swain",
-   "K'Sante",
-   "Galio",
-   "Garen",
-   "Smeech"
-  ],
-  "carries": [
-   "Ahri"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Prodigy Malzahar",
-  "tier": "B",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Malzahar",
-   "Alune",
-   "Ekko",
-   "Neeko",
-   "Lux",
-   "Braum",
-   "Amumu",
-   "Leona",
-   "Baron Nashor"
-  ],
-  "carries": [
-   "Malzahar"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Pentakill Kayle",
-  "tier": "B",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Kayle",
-   "Mordekaiser",
-   "Yorick",
-   "Olaf",
-   "Gnar",
-   "Karthus",
-   "Viego",
-   "Swain",
-   "Locke"
-  ],
-  "carries": [
-   "Kayle"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Ionic Spark Jinx",
-  "tier": "B",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Jinx",
-   "Gwen",
-   "Shyvana",
-   "Elise",
-   "Annie",
-   "Tibbers",
-   "Leona",
-   "Aurora",
-   "Miss Fortune"
-  ],
-  "carries": [
-   "Jinx"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Rock Aurora",
-  "tier": "B",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Aurora",
-   "Mel",
-   "Locke",
-   "Swain",
-   "Galio",
-   "Bardo",
-   "Alistar",
-   "Rell",
-   "Pyke"
-  ],
-  "carries": [
-   "Aurora"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Ionic Spark Annie",
-  "tier": "B",
-  "diff": "Media",
-  "plan": "Reroll 6",
-  "units": [
-   "Annie",
-   "Aurora",
-   "Elise",
-   "Gwen",
-   "K'Sante",
-   "Lux",
-   "Shyvana",
-   "Tibbers"
-  ],
-  "carries": [
-   "Annie"
-  ],
-  "src": "emblemcomp"
- },
- {
-  "name": "Gu Feng Xayah",
-  "tier": "C",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Xayah",
-   "Lee Sin",
-   "Janna",
-   "K'Sante",
-   "Leona",
-   "Alune",
-   "Wukong",
-   "Miss Fortune",
-   "Dr. Mundo"
-  ],
-  "carries": [
-   "Xayah"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Rock Vayne",
-  "tier": "C",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Vayne",
-   "Pyke",
-   "Locke",
-   "Varus",
-   "Olaf",
-   "Gnar",
-   "Camille",
-   "Swain",
-   "Yorick"
-  ],
-  "carries": [
-   "Vayne"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Trickshot Draven",
-  "tier": "C",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Draven",
-   "Kai'Sa",
-   "Braum",
-   "Olaf",
-   "Gnar",
-   "Viego",
-   "Yone",
-   "Yorick",
-   "Twisted Fate"
-  ],
-  "carries": [
-   "Draven"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "K/DA Neeko",
-  "tier": "C",
-  "diff": "Fácil",
-  "plan": "Hyper roll",
-  "units": [
-   "Neeko",
-   "Seraphine",
-   "Akali",
-   "Lillia",
-   "Gragas",
-   "Ekko",
-   "Kai'Sa",
-   "Evelynn",
-   "Leona"
-  ],
-  "carries": [
-   "Neeko"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Renegade Graves",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Graves",
-   "Aurora",
-   "Pyke",
-   "Taric",
-   "Samira",
-   "Qiyana",
-   "Evelynn",
-   "Yorick",
-   "Zac"
-  ],
-  "carries": [
-   "Graves"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Heartsteel Aphelios",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Aphelios",
-   "Alune",
-   "Yone",
-   "Sett",
-   "Kayn",
-   "Ezreal",
-   "K'Sante",
-   "Leona",
-   "Dr. Mundo"
-  ],
-  "carries": [
-   "Aphelios"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Verdugo Yone",
-  "tier": "C",
-  "diff": "Media",
-  "plan": "Estándar",
-  "units": [
-   "Yone",
-   "Yasuo",
-   "Viego",
-   "Kayn",
-   "Katarina",
-   "Briar",
-   "K'Sante",
-   "Nidalee",
-   "Aphelios"
-  ],
-  "carries": [
-   "Yone"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Jazz Zeri",
-  "tier": "D",
-  "diff": "Difícil",
-  "plan": "Nivel 8 rápido",
-  "units": [
-   "Zeri",
-   "Vladimir",
-   "Rell",
-   "Nasus",
-   "Swain",
-   "K'Sante",
-   "Galio",
-   "Bardo",
-   "Smeech"
-  ],
-  "carries": [
-   "Zeri"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Juggernaut Karthus",
-  "tier": "D",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Karthus",
-   "Olaf",
-   "Zac",
-   "Taric",
-   "Annie",
-   "Braum",
-   "Yorick",
-   "Graves",
-   "Vi"
-  ],
-  "carries": [
-   "Karthus"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "Encore Ezreal",
-  "tier": "D",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Ezreal",
-   "Lucian",
-   "Nasus",
-   "Sett",
-   "Illaoi",
-   "Galio",
-   "K'Sante",
-   "Yuumi",
-   "Jhin"
-  ],
-  "carries": [
-   "Ezreal"
-  ],
-  "src": "seemeta"
- },
- {
-  "name": "R&B Bard",
-  "tier": "D",
-  "diff": "Fácil",
-  "plan": "Reroll lento",
-  "units": [
-   "Bardo",
-   "Mel",
-   "Amumu",
-   "Lucian",
-   "Jax",
-   "Swain",
-   "K'Sante",
-   "Galio",
-   "Vi"
-  ],
-  "carries": [
-   "Bardo"
-  ],
-  "src": "seemeta"
- }
+{"name": "Tirodiestro Vayne", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "ed8626940876b994918b09b8c4044121", "alt": {"Vayne": [["MetaTFT", ["Guinsoo", "Kraken", "Kraken"]]], "Yorick": [["MetaTFT", ["DClaw", "Gargoyle", "Visage"]]], "Draven": [["MetaTFT", ["BlueBuff", "Deathblade", "LW"]]], "Zac": [["emblemcomp", ["Gargoyle", "Vow", "Warmog"]]]}},
+{"name": "Jazz Jinx", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "414a4880cd13089247dd214ccedafd71", "alt": {"Yuumi": [["MetaTFT", ["JG", "Shojin", "Flail"]]]}},
+{"name": "Illbeats Draven/Kai'Sa", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "13e2cda5015b43ef1bb194342026c722", "alt": {"Kai'Sa": [["MetaTFT", ["GS", "Guinsoo", "Kraken"]]], "Swain": [["emblemcomp", ["Gargoyle", "Vow", "Visage"]]]}, "aka": ["Tirodiestro Draven Kai'Sa", "Tirodiestro Illbeats Draven & Kai'Sa", "Tirodiestro Draven"]},
+{"name": "Guardaespaldas Ahri", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "75361b7c778a015ba6c5b5d77e26658a", "alt": {"Garen": [["MetaTFT", ["Gargoyle", "Sterak", "Sterak"]]], "Leona": [["MetaTFT", ["Crownguard", "Gargoyle", "Visage"]]]}, "aka": ["Jazz Ahri"]},
+{"name": "Coloso Ashe", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "c24e8c1a24b4d60060ebe6b568c87c3a", "alt": {"Ashe": [["MetaTFT", ["Deathblade", "Deathblade", "Deathblade"]], ["emblemcomp", ["Deathblade", "Deathblade", "IE"]]], "Annie": [["MetaTFT", ["Crownguard", "Gargoyle", "Gargoyle"]]]}},
+{"name": "Renegado Qiyana", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "4852cfb894cbd33aa7a0de965c9e15fd", "alt": {"Qiyana": [["MetaTFT", ["EoN", "HoJ", "HoJ"]]], "Evelynn": [["MetaTFT", ["Nashor", "Deathcap", "Flail"]]], "Gragas": [["MetaTFT", ["Evenshroud", "Ionic", "Sunfire"]]], "Ekko": [["MetaTFT", ["Evenshroud", "Ionic", "Sunfire"]]]}},
+{"name": "Verdugo Viego", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "b5b937b4790ea707493a42a612d7f09a", "alt": {"Viego": [["MetaTFT", ["Deathblade", "GS", "IE"]]], "Briar": [["MetaTFT", ["IE", "Sterak", "Titan"]]], "Yasuo": [["MetaTFT", ["HoJ", "IE", "LW"]]], "Amumu": [["emblemcomp", ["Adaptive", "Gargoyle", "Warmog"]]]}},
+{"name": "Prodigio Malzahar", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "a737b4ad91fd3ecb04e3d5117ac81c98", "alt": {"Malzahar": [["MetaTFT", ["Archangel", "JG", "Flail"]]], "Alune": [["MetaTFT", ["Morello", "Deathcap", "Void"]], ["emblemcomp", ["Archangel", "JG", "Morello"]]], "Ekko": [["MetaTFT", ["Gargoyle", "Steadfast", "Warmog"]]]}},
+{"name": "Clásica Jhin", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "6c1e36df25bbe645af06b1c4532b4e13", "alt": {"Thresh": [["MetaTFT", ["Gargoyle", "Visage", "Visage"]]]}, "aka": ["Clásica Thresh"]},
+{"name": "Rock Vayne", "srcs": ["OP.GG", "MetaTFT"], "og": "b49a4deda3c44322f84ee490cb72fe30", "alt": {"Swain": [["MetaTFT", ["Gargoyle", "Visage", "Sunfire"]]], "Pyke": [["MetaTFT", ["BT", "EoN", "Sterak"]]], "Rell": [["MetaTFT", ["Gargoyle", "Vow", "Visage"]]]}, "aka": ["Rock Vayne Swain"]},
+{"name": "Golpeveloz Kayle", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "b1277196eb5690319ce209148e894b11", "alt": {"Locke": [["MetaTFT", ["EoN", "JG", "Deathcap"]], ["emblemcomp", ["EoN", "HoJ", "JG"]]]}},
+{"name": "Pentakill Kayle", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "20ae5d45f6414c336a3901852b8b883f", "alt": {"Kayle": [["MetaTFT", ["GS", "RedBuff", "Void"]], ["emblemcomp", ["JG", "RedBuff", "Void"]]], "Yorick": [["MetaTFT", ["Gargoyle", "Vow", "Warmog"]]]}, "aka": ["Pentakill Mordekaiser"]},
+{"name": "Coloso Yuumi", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "df571ca9ff8a19a04e05126c69aa82fd", "alt": {"Zac": [["MetaTFT", ["DClaw", "Gargoyle", "Visage"]]], "Yuumi": [["MetaTFT", ["Gunblade", "JG", "Shojin"]], ["emblemcomp", ["Archangel", "Gunblade", "JG"]]], "Taliyah": [["MetaTFT", ["Gunblade", "JG", "Shojin"]]], "Yorick": [["MetaTFT", ["Crownguard", "Gargoyle", "Visage"]], ["emblemcomp", ["Crownguard", "Gargoyle", "Warmog"]]]}, "aka": ["Coloso Zac"]},
+{"name": "Tirodiestro Draven/Kai'Sa", "srcs": ["OP.GG", "MetaTFT"], "og": "4fae28bc59889669cceb7a05926fca20", "alt": {"Draven": [["MetaTFT", ["IE", "LW", "Flail"]]], "Kai'Sa": [["MetaTFT", ["GS", "Guinsoo", "Kraken"]]], "Amumu": [["MetaTFT", ["Crownguard", "Vow", "Warmog"]]], "Braum": [["MetaTFT", ["DClaw", "Gargoyle", "Visage"]]]}, "aka": ["Tirodiestro Draven"]},
+{"name": "Coreógrafo Yasuo/Yone", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "14624fc087c6031d44c0d08b3381e61c", "alt": {"Yasuo": [["MetaTFT", ["HoJ", "IE", "Flail"]]], "Yone": [["MetaTFT", ["BT", "IE", "Titan"]]], "Garen": [["MetaTFT", ["Evenshroud", "Gargoyle", "Sunfire"]]], "Viego": [["MetaTFT", ["EoN", "HoJ", "IE"]]]}, "aka": ["Verdugo Yasuo"]},
+{"name": "Guardaespaldas Jax", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "c387c44930c6586cd02366c296a9a43c", "alt": {"Nasus": [["MetaTFT", ["Crownguard", "Visage", "Titan"]]]}},
+{"name": "Coreógrafo Ahri", "srcs": ["OP.GG", "MetaTFT", "seemeta"], "og": "1d68772c646265a111546b4f1b5f0b17", "alt": {"Garen": [["MetaTFT", ["Gargoyle", "Sterak", "Sterak"]]], "Alune": [["MetaTFT", ["RedBuff", "Shojin", "Void"]]], "Leona": [["MetaTFT", ["Crownguard", "Gargoyle", "Warmog"]]]}, "aka": ["Coreógrafo Garen", "Coreógrafo Ahri & Alune"]},
+{"name": "Ionic Spark Jinx", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "35a99b9926059fdfb62bd38f4a1b0bfb", "alt": {"Jinx": [["MetaTFT", ["Guinsoo", "IE", "Flail"]]], "Shyvana": [["MetaTFT", ["Gargoyle", "Visage", "Visage"]]], "Gwen": [["MetaTFT", ["HoJ", "JG", "Nashor"]]], "Aurora": [["MetaTFT", ["BlueBuff", "Morello", "Void"]], ["emblemcomp", ["RedBuff", "Shojin", "Void"]]]}},
+{"name": "Pentakill Mordekaiser/Mel", "srcs": ["OP.GG"], "og": "0735c78d4441e6eae264e8c76c3bcfc3"},
+{"name": "Bis Xayah", "srcs": ["OP.GG", "MetaTFT"], "og": "78c9505013dbf509f02860a7d69f2e99", "alt": {"Wukong": [["MetaTFT", ["Vow", "Vow", "Vow"]]], "Yuumi": [["MetaTFT", ["JG", "RedBuff", "Void"]]]}, "aka": ["Gu Feng Xayah Wukong"]},
+{"name": "Pop playero Taliyah/Graves", "srcs": ["OP.GG", "seemeta", "emblemcomp"], "og": "973104c25a5f59ee055fe93a7f7f1d9e", "alt": {"Graves": [["emblemcomp", ["Deathblade", "QSS", "Sterak"]]]}, "aka": ["Pop playero Taliyah", "Pop Playero Zac"]},
+{"name": "Gu Feng Xayah", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "027d1e525e5459666bbec1fcb7659ee8"},
+{"name": "Coloso Vayne", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "de78d5b5bc7bbd010fdfec4a11a9f7c5", "alt": {"Zac": [["MetaTFT", ["Gargoyle", "Visage", "Warmog"]]], "Pyke": [["MetaTFT", ["Deathblade", "EoN", "HoJ"]], ["emblemcomp", ["EoN", "HoJ", "Flail"]]]}, "aka": ["Tirodiestro Vayne"]},
+{"name": "Hyperpop Seraphine", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "b55786b6dae0a161980c5d43f3e18e3f", "alt": {"Kobuko": [["MetaTFT", ["Gargoyle", "Gargoyle", "Visage"]]], "Seraphine": [["MetaTFT", ["BlueBuff", "Morello", "Void"]]], "Ziggs": [["MetaTFT", ["GS", "Guinsoo", "Gunblade"]], ["emblemcomp", ["Guinsoo", "Guinsoo", "Deathcap"]]]}, "aka": ["Hyperpop Kobuko"]},
+{"name": "Arcanólogo Bardo", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "ac2db870f8153ccee2c1a33328eb8a32", "alt": {"Bardo": [["MetaTFT", ["JG", "RedBuff", "Void"]], ["emblemcomp", ["Adaptive", "JG", "Morello"]]], "Amumu": [["MetaTFT", ["Gargoyle", "Visage", "Titan"]]], "Mel": [["MetaTFT", ["RedBuff", "Shojin", "Void"]], ["emblemcomp", ["BlueBuff", "Morello", "Void"]]]}, "aka": ["Jazz Bardo", "Jazz Bard"]},
+{"name": "HEARTSTEEL Aphelios", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "567cf92bd4e9735fb30365c25bab3d4d", "alt": {"Aphelios": [["MetaTFT", ["Guinsoo", "IE", "Flail"]]], "K'Sante": [["MetaTFT", ["Evenshroud", "Vow", "Sunfire"]]], "Leona": [["MetaTFT", ["Crownguard", "Evenshroud", "Sunfire"]], ["emblemcomp", ["Evenshroud", "Visage", "Sunfire"]]], "Yone": [["MetaTFT", ["BT", "Sterak", "Titan"]]]}, "aka": ["HEARTSTEEL Aphelios & Yone"]},
+{"name": "K/DA Seraphine", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "59d6d75bbfd40dfccc7d90f334cc2293", "alt": {"Seraphine": [["MetaTFT", ["Morello", "Shojin", "Void"]]], "Gragas": [["MetaTFT", ["Bramble", "Gargoyle", "Warmog"]], ["emblemcomp", ["Crownguard", "Visage", "Warmog"]]], "Neeko": [["MetaTFT", ["JG", "Deathcap", "Flail"]]], "Evelynn": [["MetaTFT", ["GS", "JG", "Shojin"]]], "Lillia": [["emblemcomp", ["Archangel", "BT", "EoN"]]]}, "aka": ["K/DA Lillia"]},
+{"name": "True Damage Senna", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "f32059dab456296879b636d6b4e65c11", "alt": {"Senna": [["MetaTFT", ["IE", "Shojin", "Shojin"]]], "Yasuo": [["MetaTFT", ["BT", "IE", "Sterak"]]], "Ekko": [["MetaTFT", ["Evenshroud", "Vow", "Sunfire"]], ["emblemcomp", ["Crownguard", "Evenshroud", "Sunfire"]]]}},
+{"name": "Arcanólogo Aurora", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "4a67b55fa08c4f3dadf8007cde02eb16", "alt": {"Aurora": [["MetaTFT", ["BlueBuff", "Morello", "Void"]]], "Alistar": [["MetaTFT", ["Vow", "Vow", "Vow"]]], "Pyke": [["MetaTFT", ["EoN", "HoJ", "Sterak"]]], "Locke": [["MetaTFT", ["EoN", "Ionic", "JG"]], ["emblemcomp", ["EoN", "HoJ", "JG"]]]}, "aka": ["Renegado Aurora", "Rock Aurora"]},
+{"name": "Golpeveloz Zeri", "srcs": ["OP.GG", "MetaTFT", "seemeta"], "og": "ad07e5c7e2df505badc363190d2493a3", "alt": {"Vi": [["MetaTFT", ["HoJ", "Sterak", "Titan"]]]}},
+{"name": "Líder Renata Glasc", "srcs": ["OP.GG"], "og": "8a53466f05af91080f20c7b612606143"},
+{"name": "Renegado Graves", "srcs": ["OP.GG"], "og": "5e40db965884f2258884041f7ab91db0"},
+{"name": "Bis Ezreal", "srcs": ["OP.GG", "MetaTFT"], "og": "ad574cf568f28ab4445c3dec73ed0ebe", "alt": {"Ezreal": [["MetaTFT", ["BlueBuff", "Deathblade", "Deathblade"]]], "Lucian": [["MetaTFT", ["Deathblade", "IE", "Shojin"]]], "Nasus": [["MetaTFT", ["Crownguard", "Gargoyle", "Visage"]]], "Galio": [["MetaTFT", ["Crownguard", "Gargoyle", "Warmog"]]]}, "aka": ["Heartsteel Ezreal"]},
+{"name": "Coloso Draven/Kai'Sa", "srcs": ["OP.GG", "MetaTFT", "seemeta"], "og": "38302bd04ae7d7f066f08d26c07dfd62", "alt": {"Kai'Sa": [["MetaTFT", ["Deathblade", "Guinsoo", "Gunblade"]]], "Draven": [["MetaTFT", ["GS", "IE", "Flail"]]], "Braum": [["MetaTFT", ["Gargoyle", "Vow", "Warmog"]]]}, "aka": ["Tirodiestro Draven Kai'Sa Braum", "Tirodiestro Coloso Draven & Kai'Sa"]},
+{"name": "Arcanólogo Mel", "srcs": ["OP.GG"], "og": "8ef7c4cb8ec13d91251c162e625c9edc"},
+{"name": "True Damage Yasuo", "srcs": ["OP.GG", "MetaTFT"], "og": "b6aa862df7939d57ff8bce29a24326d1", "alt": {"Yasuo": [["MetaTFT", ["IE", "Sterak", "Flail"]]], "Akali": [["MetaTFT", ["BT", "EoN", "Deathcap"]]], "Ekko": [["MetaTFT", ["Gargoyle", "Vow", "Visage"]]], "Senna": [["MetaTFT", ["IE", "Shojin", "Shojin"]]]}},
+{"name": "K/DA Ahri", "srcs": ["OP.GG"], "og": "0f1a2ac5de7ce8a82a2b8cdbe22ac310"},
+{"name": "Productor de éxitos Xayah", "srcs": ["OP.GG"], "og": "bbfa3ccab0e50d6b8e75a736f4ba60ed"},
+{"name": "Coloso Karthus", "srcs": ["OP.GG", "MetaTFT", "seemeta"], "og": "6c153e0e237322fbacbc9c0b9f1c007e", "alt": {"Karthus": [["MetaTFT", ["JG", "Nashor", "Flail"]]], "Annie": [["MetaTFT", ["DClaw", "Gargoyle", "Warmog"]]], "Seraphine": [["MetaTFT", ["Archangel", "Morello", "Void"]]], "Yorick": [["MetaTFT", ["Gargoyle", "Visage", "Warmog"]]]}},
+{"name": "Líder Seraphine", "srcs": ["OP.GG"], "og": "6382773e61e6e21f7b57a66dab251fee"},
+{"name": "Guardaespaldas Miss Fortune", "srcs": ["OP.GG"], "og": "1f26f2d52d0db4d3a1df3511300bfe4b"},
+{"name": "Líder Ashe", "srcs": ["OP.GG"], "og": "9c44f86159c7e98581bcbfea81f9594d"},
+{"name": "Jazz Bardo/Lucian", "srcs": ["OP.GG", "MetaTFT"], "og": "61f29ecf07456396b1d1035e8b0208a0", "alt": {"Galio": [["MetaTFT", ["Crownguard", "Gargoyle", "Visage"]]], "Bardo": [["MetaTFT", ["Archangel", "RedBuff", "Shojin"]]]}, "aka": ["Jazz Galio"]},
+{"name": "Guardaespaldas Lillia", "srcs": ["OP.GG"], "og": "742cb82f3ab4871637a457eb957e95e2"},
+{"name": "Coloso Olaf", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "18a22ef2a38d9efa200c29b33600e8c7", "alt": {"Olaf": [["MetaTFT", ["GS", "Guinsoo", "Kraken"]]], "Zac": [["MetaTFT", ["Crownguard", "Gargoyle", "Vow"]]], "Karthus": [["MetaTFT", ["JG", "Deathcap", "Shojin"]], ["emblemcomp", ["BlueBuff", "JG", "Deathcap"]]]}},
+{"name": "Ionic Spark Elise", "srcs": ["OP.GG", "emblemcomp"], "og": "4ea0a756d7064b0a170c76616bfa8c7c", "alt": {"Elise": [["emblemcomp", ["HoJ", "JG", "Titan"]]], "Gwen": [["emblemcomp", ["Morello", "Deathcap", "Void"]]], "Jinx": [["emblemcomp", ["Guinsoo", "IE", "LW"]]], "Shyvana": [["emblemcomp", ["Crownguard", "Gargoyle", "Visage"]]]}},
+{"name": "Guardaespaldas Kennen", "srcs": ["OP.GG", "emblemcomp"], "og": "a45edb23b0f802f3dbbd3c61c49fd39f", "alt": {"Kennen": [["emblemcomp", ["BT", "EoN", "JG"]]], "Nasus": [["emblemcomp", ["Crownguard", "Visage", "Warmog"]]]}},
+{"name": "Golpeveloz Renekton", "srcs": ["OP.GG", "emblemcomp"], "og": "e6bfb9e46e0e1f93c5bf0e650a559db3", "alt": {"Ashe": [["emblemcomp", ["GS", "Guinsoo", "RedBuff"]]], "Galio": [["emblemcomp", ["Crownguard", "Gargoyle", "Sunfire"]]], "K'Sante": [["emblemcomp", ["Gargoyle", "Visage", "Warmog"]]], "Renekton": [["emblemcomp", ["Deathblade", "HoJ", "IE"]]]}},
+{"name": "HEARTSTEEL Sett", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "19c43bdfd1320ff6316d916db15712a3", "alt": {"Sett": [["MetaTFT", ["BT", "IE", "Flail"]], ["emblemcomp", ["Deathblade", "HoJ", "IE"]]], "Aphelios": [["MetaTFT", ["Guinsoo", "IE", "Kraken"]]], "K'Sante": [["MetaTFT", ["Gargoyle", "Vow", "Warmog"]], ["emblemcomp", ["Evenshroud", "Gargoyle", "Sunfire"]]], "Leona": [["MetaTFT", ["Crownguard", "Gargoyle", "Vow"]]]}},
+{"name": "Ionic Spark Annie", "srcs": ["OP.GG", "MetaTFT", "emblemcomp"], "og": "87233e6359a3ceeb8fc7b331f4bb05d9", "alt": {"Annie": [["MetaTFT", ["Archangel", "JG", "Shojin"]], ["emblemcomp", ["BlueBuff", "Gunblade", "JG"]]], "Gwen": [["MetaTFT", ["Morello", "Shojin", "Void"]], ["emblemcomp", ["Morello", "Deathcap", "Void"]]]}},
+{"name": "Coreógrafo Mordekaiser", "srcs": ["OP.GG", "MetaTFT", "seemeta", "emblemcomp"], "og": "9d688810155963d216a9513592d04b2b", "alt": {"Garen": [["MetaTFT", ["Crownguard", "Sterak", "Sterak"]], ["emblemcomp", ["Visage", "Sterak", "Sterak"]]]}, "aka": ["Pentakill Mordekaiser Yorick", "Pentakill Mordekaiser"]},
+{"name": "Rock Vayne y Locke", "srcs": ["MetaTFT", "seemeta", "emblemcomp"], "tier": "B", "diff": "Fácil", "plan": "Nivel 8 rápido", "units": ["Vayne", "Yorick", "Pyke", "Locke", "Twisted Fate", "Swain", "Camille", "Olaf", "Varus"], "carries": ["Vayne", "Pyke", "Locke"], "threeStar": [], "its": {"Vayne": ["Guinsoo", "Kraken", "Kraken"], "Yorick": ["DClaw", "Gargoyle", "Visage"], "Pyke": ["BT", "EoN", "IE"], "Locke": ["EoN", "Ionic", "JG"]}, "alt": {"Pyke": [["emblemcomp", ["BT", "EoN", "Sterak"]]]}, "aka": ["Rock Vayne"]},
+{"name": "Pop Playero Renekton", "srcs": ["MetaTFT", "emblemcomp"], "tier": "C", "diff": "Fácil", "plan": "Reroll 6", "units": ["Renekton", "Zac", "Ashe", "Graves", "Swain", "Syndra", "Taric", "Zoe"], "carries": ["Renekton", "Ashe"], "threeStar": ["Renekton", "Ashe"], "its": {"Renekton": ["Adaptive", "HoJ", "Titan"], "Zac": ["Crownguard", "Gargoyle", "Warmog"], "Ashe": ["Guinsoo", "Kraken", "LW"]}, "alt": {"Ashe": [["emblemcomp", ["Guinsoo", "LW", "RedBuff"]]]}},
+{"name": "Gu Feng Xayah Jinx", "srcs": ["MetaTFT"], "tier": "C", "diff": "Media", "plan": "Nivel 8 rápido", "units": ["Xayah", "Jinx", "Wukong", "Shyvana", "Gwen", "Janna", "Lee Sin", "Lux", "Elise"], "carries": ["Xayah", "Jinx"], "threeStar": [], "its": {"Xayah": ["LW", "Shojin"], "Jinx": ["Guinsoo", "LW", "RedBuff"], "Wukong": ["Crownguard", "Vow", "Warmog"], "Shyvana": ["Crownguard", "Gargoyle", "Vow"]}},
+{"name": "Heartsteel Aphelios Leona", "srcs": ["MetaTFT", "seemeta"], "tier": "C", "diff": "Fácil", "plan": "Nivel 9 rápido", "units": ["Aphelios", "Leona", "Dr. Mundo", "Alune", "Nidalee", "Rell", "Twisted Fate", "Garen", "K'Sante"], "carries": ["Aphelios", "Alune"], "threeStar": [], "its": {"Aphelios": ["Deathblade", "Guinsoo", "IE"], "Leona": ["DClaw", "Gargoyle", "Warmog"], "Dr. Mundo": ["Crownguard", "Gargoyle", "Visage"], "Alune": ["GS", "Morello", "Void"]}, "aka": ["HEARTSTEEL Aphelios & Alune"]},
+{"name": "Coreógrafo Ahri y Dr. Mundo", "srcs": ["MetaTFT", "emblemcomp"], "tier": "C", "diff": "Difícil", "plan": "Nivel 9 rápido", "units": ["Ahri", "Garen", "Dr. Mundo", "Baron Nashor", "Leona", "K'Sante"], "carries": ["Ahri", "Garen", "Dr. Mundo"], "threeStar": [], "its": {"Ahri": ["Archangel", "JG", "Shojin"], "Garen": ["Crownguard", "Vow", "Sterak"], "Dr. Mundo": ["Gargoyle", "Visage", "Sterak"]}, "alt": {"Dr. Mundo": [["emblemcomp", ["Gargoyle", "Gargoyle", "Warmog"]]], "Garen": [["emblemcomp", ["Crownguard", "Sterak", "Sterak"]]]}, "aka": ["Coreógrafo Ahri"]},
+{"name": "Líder Illaoi", "srcs": ["MetaTFT", "emblemcomp"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Renekton", "Illaoi", "Renata Glasc", "Thresh", "Braum", "Syndra", "Sett", "Taric"], "carries": ["Illaoi", "Renekton", "Renata Glasc"], "threeStar": ["Renekton", "Illaoi", "Renata Glasc"], "its": {"Renekton": ["Adaptive", "Adaptive", "HoJ"], "Illaoi": ["Vow", "Visage", "Steadfast"], "Renata Glasc": ["Archangel", "BlueBuff", "Gunblade"]}, "alt": {"Illaoi": [["emblemcomp", ["Adaptive", "Crownguard", "Vow"]]], "Renekton": [["emblemcomp", ["HoJ", "IE", "Flail"]]], "Thresh": [["emblemcomp", ["Crownguard", "Gargoyle", "Visage"]]]}, "aka": ["Frontman Renekton"]},
+{"name": "Guardaespaldas Renata Glasc", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Renata Glasc", "Jax", "Nasus", "K'Sante", "Vi", "Leona", "Kennen", "Lillia"], "carries": ["Renata Glasc", "Jax"], "threeStar": ["Renata Glasc", "Jax", "Nasus", "Lillia"], "its": {"Renata Glasc": ["Gunblade", "Morello", "Void"], "Jax": ["Gunblade", "Shojin", "Titan"], "Nasus": ["Gargoyle", "Visage", "Warmog"], "K'Sante": ["Sunfire"]}},
+{"name": "Renegado Aurora Graves", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Nivel 8 rápido", "units": ["Graves", "Aurora", "Zac", "Ahri", "Garen", "Shyvana", "Elise", "Taric"], "carries": ["Aurora", "Graves"], "threeStar": [], "its": {"Graves": ["HoJ", "LW", "Sterak"], "Aurora": ["Morello", "Shojin", "Void"], "Zac": ["Gargoyle", "Visage", "Warmog"]}},
+{"name": "Guardaespaldas Jax Leona", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Jax", "Leona", "Nasus", "K'Sante", "Dr. Mundo", "Vi", "Zeri", "Kennen", "Lillia"], "carries": ["Jax"], "threeStar": ["Jax", "Nasus"], "its": {"Jax": ["BT", "Shojin", "Titan"], "Leona": ["Crownguard", "Visage", "Warmog"], "Nasus": ["Visage", "Sunfire", "Warmog"], "K'Sante": ["Ionic"]}},
+{"name": "Prodigio Malzahar Alune", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 7", "units": ["Malzahar", "Baron Nashor", "Leona", "Alune", "Dr. Mundo", "Ekko", "Lux", "Neeko"], "carries": ["Malzahar", "Baron Nashor", "Alune"], "threeStar": ["Malzahar"], "its": {"Malzahar": ["JG", "Nashor", "Flail"], "Baron Nashor": ["JG", "Flail"], "Leona": ["Crownguard", "Gargoyle", "Visage"], "Alune": ["JG", "Deathcap", "Flail"]}},
+{"name": "Arcanólogo Mel y Twisted Fate", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Nivel 9 rápido", "units": ["Mel", "Rell", "Vladimir", "Twisted Fate", "Dr. Mundo", "Pyke", "Leona", "K'Sante", "Samira"], "carries": ["Mel", "Vladimir", "Twisted Fate"], "threeStar": [], "its": {"Mel": ["RedBuff", "Shojin", "Void"], "Rell": ["Gargoyle", "Visage", "Visage"], "Vladimir": ["BlueBuff", "JG", "Nashor"], "Twisted Fate": ["Guinsoo", "Gunblade", "Void"]}},
+{"name": "Pop Playero Zac Syndra", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Estándar", "units": ["Zac", "Syndra", "Taliyah", "Renekton", "Graves", "Swain", "Taric", "Zoe"], "carries": ["Zac", "Syndra", "Taliyah"], "threeStar": ["Renekton", "Zoe"], "its": {"Zac": ["Gargoyle", "Visage", "Warmog"], "Syndra": ["JG", "Shojin", "Flail"], "Taliyah": ["JG", "Shojin", "Flail"], "Renekton": ["Adaptive", "Adaptive", "HoJ"]}},
+{"name": "K/DA Evelynn", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 7", "units": ["Evelynn", "Ahri", "Leona", "Kai'Sa", "Akali", "Gragas", "Lillia", "Neeko"], "carries": ["Evelynn", "Ahri", "Kai'Sa"], "threeStar": ["Evelynn", "Kai'Sa", "Gragas", "Lillia", "Neeko"], "its": {"Evelynn": ["JG", "Nashor", "Deathcap"], "Ahri": ["Deathcap", "Shojin", "Void"], "Leona": ["Gargoyle", "Visage", "Warmog"], "Kai'Sa": ["GS", "Guinsoo", "IE"]}},
+{"name": "Illbeats Illaoi", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Illaoi", "Samira", "Draven", "Qiyana", "Pyke", "Twisted Fate", "Thresh", "Vayne"], "carries": ["Illaoi", "Samira", "Draven"], "threeStar": ["Illaoi", "Samira", "Qiyana"], "its": {"Illaoi": ["Gargoyle", "Visage", "Visage"], "Samira": ["LW", "Shojin", "Flail"], "Draven": ["IE", "LW", "Shojin"], "Qiyana": ["EoN", "HoJ", "HoJ"]}},
+{"name": "Líder Yunara", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 5", "units": ["Yunara", "Shyvana", "Elise", "Illaoi", "Bardo", "Galio", "Renekton", "Sett"], "carries": ["Yunara"], "threeStar": ["Yunara", "Elise", "Illaoi", "Renekton", "Sett"], "its": {"Yunara": ["GS", "Guinsoo", "Kraken"], "Shyvana": ["Gargoyle", "Visage", "Warmog"], "Elise": ["Crownguard", "Gargoyle", "Visage"], "Illaoi": ["Gargoyle", "Vow", "Visage"]}},
+{"name": "Arcanólogo Karthus", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Karthus", "Annie", "Mel", "Yorick", "Braum", "Swain", "Illaoi", "Olaf"], "carries": ["Karthus", "Mel"], "threeStar": ["Karthus", "Annie", "Illaoi"], "its": {"Karthus": ["JG", "Nashor", "Flail"], "Annie": ["Crownguard", "Gargoyle", "Visage"], "Mel": ["Morello", "Shojin", "Void"], "Yorick": ["Crownguard", "Gargoyle", "Warmog"]}},
+{"name": "Coreógrafo Ahri Mel", "srcs": ["MetaTFT", "seemeta"], "tier": "B", "diff": "Media", "plan": "Nivel 8 rápido", "units": ["Ahri", "Garen", "Mel", "Leona", "Smeech", "Dr. Mundo", "Galio", "K'Sante", "Swain"], "carries": ["Ahri", "Garen", "Mel"], "threeStar": [], "its": {"Ahri": ["JG", "Shojin"], "Garen": ["Crownguard", "Vow", "Sterak"], "Mel": ["Morello", "Void"], "Leona": ["Crownguard", "Gargoyle", "Vow"]}},
+{"name": "Heartsteel Garen", "srcs": ["MetaTFT", "emblemcomp"], "tier": "B", "diff": "Difícil", "plan": "Nivel 9 rápido", "units": ["Garen", "Aphelios", "Nidalee", "Dr. Mundo", "Rell", "Twisted Fate", "Alune", "Leona", "K'Sante"], "carries": ["Garen", "Aphelios", "Nidalee"], "threeStar": [], "its": {"Garen": ["Crownguard", "Sterak", "Sterak"], "Aphelios": ["Deathblade", "Guinsoo", "IE"], "Nidalee": ["HoJ", "JG", "Deathcap"], "Dr. Mundo": ["Crownguard", "Gargoyle", "Warmog"]}, "alt": {"Nidalee": [["emblemcomp", ["Archangel", "JG", "Shojin"]]]}},
+{"name": "Clásica Thresh Renata Glasc", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Estándar", "units": ["Thresh", "Renata Glasc", "Jhin", "Vladimir", "Yuumi", "Illaoi", "Nasus", "Samira"], "carries": ["Thresh", "Renata Glasc", "Jhin"], "threeStar": ["Renata Glasc"], "its": {"Thresh": ["DClaw", "Gargoyle", "Warmog"], "Renata Glasc": ["Archangel", "Archangel", "Gunblade"], "Jhin": ["GS", "IE", "LW"]}},
+{"name": "Coloso Syndra", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 7", "units": ["Syndra", "Malzahar", "Zac", "Braum", "Garen", "Ekko", "Taric"], "carries": ["Syndra", "Malzahar"], "threeStar": ["Syndra", "Malzahar", "Braum", "Ekko"], "its": {"Syndra": ["Archangel", "GS", "JG"], "Malzahar": ["Gunblade", "JG", "Flail"], "Zac": ["Crownguard", "Gargoyle", "Warmog"], "Braum": ["Gargoyle", "Gargoyle", "Visage"]}},
+{"name": "Pop Playero Ashe", "srcs": ["MetaTFT"], "tier": "D", "diff": "Fácil", "plan": "Reroll 6", "units": ["Ashe", "Renekton", "Zac", "Taliyah", "Nunu & Willump", "Syndra", "Lulu", "Taric"], "carries": ["Ashe", "Renekton", "Taliyah"], "threeStar": ["Ashe", "Renekton"], "its": {"Ashe": ["Deathblade", "IE", "LW"], "Renekton": ["Adaptive", "Adaptive", "HoJ"], "Zac": ["Crownguard", "Gargoyle", "Visage"], "Taliyah": ["HoJ", "Deathcap", "Deathcap"]}},
+{"name": "Renegado Evelynn", "srcs": ["seemeta"], "tier": "A", "diff": "Fácil", "plan": "Reroll lento", "units": ["Evelynn", "Qiyana", "Gragas", "Kennen", "K'Sante", "Ekko", "Graves", "Aurora", "Akali"], "carries": ["Evelynn"], "threeStar": ["Evelynn"], "its": {}},
+{"name": "Hyperpop Ziggs", "srcs": ["seemeta"], "tier": "B", "diff": "Fácil", "plan": "Hyper roll", "units": ["Ziggs", "Seraphine", "Teemo", "Kobuko", "Tristana", "Lulu", "Swain", "Garen", "Nidalee"], "carries": ["Ziggs"], "threeStar": ["Ziggs"], "its": {}},
+{"name": "Pop playero Graves", "srcs": ["seemeta"], "tier": "C", "diff": "Media", "plan": "Estándar", "units": ["Graves", "Ashe", "Taliyah", "Taric", "Zoe", "Renekton", "Swain", "Syndra", "Zac"], "carries": ["Graves"], "threeStar": [], "its": {}},
+{"name": "True Damage Yasuo y Qiyana", "srcs": ["seemeta"], "tier": "C", "diff": "Fácil", "plan": "Reroll lento", "units": ["Yasuo", "Senna", "Akali", "Kennen", "Qiyana", "Ekko", "Amumu", "Yone", "Xayah"], "carries": ["Yasuo"], "threeStar": ["Yasuo"], "its": {}}
 ];

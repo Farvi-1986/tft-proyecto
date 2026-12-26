@@ -144,25 +144,25 @@ function inferirTablero(T0) {
 }
 
 // ---------------- comps ----------------
-// comps de la web + datos de OP.GG (posiciones, ítems y roles; ui/opgg.js). Las de OP.GG que no están en comps.js se suman.
+// 21/12: comps.js trae TODAS las comps de las 4 páginas ya fusionadas (juntar_comps.py). Las que están en OP.GG llevan
+// "og" (id en opgg.js) y de ahí salen unidades, tier, plan e ítems; las demás traen lo suyo ("its" = ítems por campeón).
 let WEB = null;
 function compsWeb() {
   if (WEB) return WEB;
-  const base = (window.COMPS || []).map(c => ({ ...c, units: [...new Set(c.units.map(pretty))], carries: [...new Set((c.carries || []).map(pretty))], threeStar: (c.threeStar || []).map(pretty), locked: (c.locked || []).map(pretty), tipo: "web" }));
-  const O = (window.OPGG && window.OPGG.comps) || [], usados = new Set();
-  const jac = (a, b) => { const A = new Set(a), B = new Set(b); let n = 0; for (const x of A) if (B.has(x)) n++; return n / new Set([...A, ...B]).size; };
-  for (const c of base) {
-    let m = O.find(o => !usados.has(o.id) && key(o.name) === key(c.name)), mj = 0;
-    if (!m) for (const o of O) { if (usados.has(o.id)) continue; const j = jac(c.units, o.units.map(pretty)); if (j > mj) { mj = j; m = o; } }
-    // con OP.GG, el tier es el de OP.GG (el de comps.js queda viejo cuando cambia el parche)
-    if (m && (key(m.name) === key(c.name) || mj >= 0.55)) { usados.add(m.id); c.og = m; if (m.tier) c.tier = m.tier; }
+  const O = new Map(((window.OPGG && window.OPGG.comps) || []).map(o => [o.id, o])), un = l => [...new Set((l || []).map(pretty))];
+  const deOg = o => ({ tier: o.tier || "B", diff: ["", "Fácil", "Media", "Difícil"][o.diff] || "", plan: o.reroll ? `Reroll ${o.level}` : `Nivel ${o.level} rápido`,
+    nivel9: o.level >= 9 && !o.reroll, units: un(o.units), carries: un(o.carries).slice(0, 3), og: o, hero: !!o.hero });
+  const r = [], vistas = new Set();
+  for (const c of window.COMPS || []) {
+    const o = c.og && O.get(c.og);
+    if (c.og && !o) continue; // opgg.js más nuevo que comps.js: esa ya no está
+    if (o) vistas.add(o.id);
+    r.push({ ...c, ...(o ? deOg(o) : { units: un(c.units), carries: un(c.carries), og: undefined }), threeStar: un(c.threeStar), locked: un(c.locked), srcs: c.srcs || [c.src], tipo: "web" });
   }
-  // OP.GG a veces trae la misma comp dos veces (y con una unidad repetida): una sola, sin repetidas
-  const nomUsados = new Set(O.filter(o => usados.has(o.id)).map(o => key(o.name)));
-  for (const o of O) if (!usados.has(o.id) && !nomUsados.has(key(o.name)) && !base.some(c => key(c.name) === key(o.name))) base.push({ name: o.name, tier: o.tier || "B", diff: ["", "Fácil", "Media", "Difícil"][o.diff] || "",
-    plan: o.reroll ? `Reroll ${o.level}` : `Nivel ${o.level} rápido`, nivel9: o.level >= 9 && !o.reroll, units: [...new Set(o.units.map(pretty))],
-    carries: [...new Set(o.carries.map(pretty))].slice(0, 3), src: "OP.GG", tipo: "web", og: o });
-  return (WEB = base);
+  // por si se actualizó opgg.js sin volver a correr juntar_comps.py
+  const igual = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  for (const o of O.values()) if (!vistas.has(o.id)) { const d = deOg(o); if (!r.some(c => key(c.name) === key(o.name) || (c.carries[0] === d.carries[0] && igual(c.units, d.units)))) r.push({ name: o.name, ...d, threeStar: [], locked: [], srcs: ["OP.GG"], tipo: "web" }); }
+  return (WEB = r);
 }
 function compsSinergia(units) {
   const traits = new Set();
@@ -354,7 +354,7 @@ function render() {
   // lupita: busca en el nombre de la comp, sus campeones y sus sinergias (sin tildes ni mayúsculas)
   const sinT = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const qb = sinT(S.busca || "").trim();
-  const coincide = c => !qb || qb.split(/\s+/).every(w => sinT([c.name, ...c.units.map(pretty), ...c.units.flatMap(traitsOf)].join(" | ")).includes(w));
+  const coincide = c => !qb || qb.split(/\s+/).every(w => sinT([c.name, ...(c.aka || []), ...c.units.map(pretty), ...c.units.flatMap(traitsOf)].join(" | ")).includes(w));
   // filtros que se van pasando con cada toque (Tier → OP → S → … → todas otra vez); se suman al de arriba
   const CIC = {
     tier: { l: "Tier", de: c => c.tier !== "T" ? c.tier : null, orden: ["OP", "S+", "S", "A", "B", "C", "D"], et: v => "Tier " + v },
@@ -374,9 +374,9 @@ function render() {
   const conCic = Object.values(S.fc).some(v => v != null);
   const ops = [["todas", "Todas", list.length, "Todas las comps (saca los filtros)"],
     ...(mine.length ? [["cerca", "Me faltan ≤3", cuantas("cerca"), "Comps a las que les faltan 3 o menos de tus campeones"],
-      ["web", "De la web", nWeb, "Comps de OP.GG / MetaTFT"], ["sinergia", "Por sinergia", cuantas("sinergia"), "Armadas con tus sinergias"]] : [])];
+      ["web", "De la web", nWeb, "Comps de OP.GG, MetaTFT, seemeta y emblemcomp"], ["sinergia", "Por sinergia", cuantas("sinergia"), "Armadas con tus sinergias"]] : [])];
   $("filt").innerHTML = ops.filter(([f, , n]) => f === "todas" || n || S.filtro === f)
-    .map(([f, l, n, t]) => `<button class="pill${S.filtro === f && !(f === "todas" && conCic) ? " on" : ""}" data-f="${f}" title="${esc(t)}">${l} <span class="dim">${n}</span></button>`).join("")
+    .map(([f, l, n, t]) => `<button class="pill${S.filtro === f && !(f === "todas" && conCic) ? " on" : ""}" data-f="${f}" title="${esc(t)}">${l}${f === "todas" ? "" : ` <span class="dim">${n}</span>`}</button>`).join("")
     + `<span class="cics">${Object.entries(CIC).map(([k, o]) => { const v = S.fc[k], vs = valores(k);
       return vs.length < 2 && v == null ? "" : `<button class="cic${v != null ? " on" : ""}" data-cic="${k}" data-vs="${esc(JSON.stringify(vs))}" title="Tocá para pasar: ${esc(vs.map(o.et).join(" → "))} → todas · clic derecho: sacar">${v != null ? `${esc(o.l)}: <b>${esc(o.et(v).replace(/^Tier /, ""))}</b>` : esc(o.l)}<i>▾</i></button>`; }).join("")}</span>`
     + `<button class="lupa${S.buscaAbierta || qb ? " on" : ""}" id="lupa" title="Buscar comp, campeón o sinergia"><svg viewBox="0 0 16 16" width="14" height="14"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>`;
@@ -398,7 +398,7 @@ function render() {
       <div class="ch"><div class="tier ${c.tier === "T" ? "T" : ""}">${c.tier === "T" ? "≡" : esc(c.tier)}</div>
         <div class="nm"><b>${esc(c.name)}</b><div class="tags">
           ${c.diff ? `<span class="tag ${d}">${esc(c.diff)}</span>` : ""}${pl ? `<span class="tag plan ${pl.f}" title="${esc(pl.desc)}">${esc(pl.et)}</span>` : `<span class="tag syt">${esc(c.plan || "")}</span>`}${S.rivales.length && c.tipo === "web" ? (dis => dis ? `<span class="tag disp" title="Rivales que van por algo parecido">La juegan ${dis}</span>` : `<span class="tag libre" title="Ninguno de los rivales que viste la juega">Libre</span>`)(disputa(c).length) : ""}
-          ${c.src ? `<span class="tag src" title="Sacada de ${esc(c.src)}"><img class="srci" src="fuentes/${key(c.src)}.png" alt="" onerror="this.remove()"><span class="srcn">${esc(c.src)}</span></span>` : ""}</div>${lineaStats(c.og?.st)}</div>
+          ${c.hero ? `<span class="tag hero" title="Se juega con el aumento heroico de ${esc(c.carries[0] || "su carry")}. Sin stats: Riot no deja mostrar win rates de aumentos.">Aumento heroico</span>` : ""}${c.srcs?.length ? `<span class="tag src" title="${esc((c.srcs.length > 1 ? "Está en " : "Sacada de ") + c.srcs.join(", ") + (c.aka?.length ? " · también la llaman " + c.aka.join(", ") : ""))}">${c.srcs.map(f => `<img class="srci" src="fuentes/${key(f)}.png" alt="" onerror="this.remove()">`).join("")}${c.srcs.length === 1 ? `<span class="srcn">${esc(c.srcs[0])}</span>` : ""}</span>` : ""}</div>${lineaStats(c.og?.st)}</div>
         <div class="ring" style="--v:${pct}"><span>${c.own.length}/${c.units.length}</span></div></div>
       <div class="units">${c.units.map(u => {
         const ci = (c.carries || []).indexOf(u);
@@ -464,7 +464,7 @@ const campBuild = n => { const d = window.CAMP?.c?.[pretty(n)]; const b = (d?.b 
 // 13/12: si el tablero de OP.GG le pone menos de 3 (Viego en "Inicio de Viego…" lleva IE + Sterak en todos los niveles),
 // se completa con la build de la comp / de OP.GG en general, sin repetir
 const itemsDe = (n, c) => {
-  const fuentes = [itemsProg(n, c), c?.og?.items?.[pretty(n)], campBuild(n), X.items[pretty(n)]].filter(l => l?.length);
+  const fuentes = [itemsProg(n, c), c?.og?.items?.[pretty(n)], c?.its?.[pretty(n)], campBuild(n), X.items[pretty(n)]].filter(l => l?.length);
   const r = [...(fuentes[0] || [])];
   for (const l of fuentes.slice(1)) for (const k of l) if (r.length < 3 && !r.includes(k)) r.push(k);
   return r;
@@ -564,7 +564,7 @@ function htmlItems(fija) {
     return `<div class="rkc${mios.has(o.n) ? " mio" : ""}" data-tipb="${esc(o.n)}" data-c="${esc(enComp.has(o.n) ? fija.name : "")}" title="${esc(pretty(o.n))}: ${esc(t)}"><span class="rki c${cost(o.n)}"><img src="${esc(icono(o.n))}" alt="" onerror="this.style.visibility='hidden'">${lab === "lo usa" ? "" : `<b class="r${o.rol || o.r > 2 ? "x" : o.r + 1}">${lab}</b>`}</span><small>${esc(pretty(o.n))}</small></div>`; };
   h += items.map(k => {
     const emb = rasgoEmblema(k), est = X.estratega?.includes(k), r = X.receta[k];
-    const cab = `<div class="qih">${itIc(k)}<b>${esc(itNom(k))}</b>${r && deComp.includes(k) ? `<span class="rc">${r.map(x => itIc(x, "ic ten")).join(`<i class="mas">+</i>`)}</span>` : ""}${emb ? `<small class="dim">da ${iconoRasgo(emb)}${esc(emb)}</small>` : ""}${S.itSel.includes(k) ? `<button class="itx" data-its="${k}" title="Sacar">×</button>` : ""}</div>`;
+    const cab = `<div class="qih">${itIc(k)}<b>${esc(itNom(k))}</b>${r ? `<span class="rc rcv" title="Cómo se arma"><i class="mas">=</i>${r.map(x => `${itIc(x, "ic ten")}<em>${esc(itNom(x))}</em>`).join(`<i class="mas">+</i>`)}</span>` : ""}${emb ? `<small class="dim">da ${iconoRasgo(emb)}${esc(emb)}</small>` : ""}${S.itSel.includes(k) ? `<button class="itx" data-its="${k}" title="Sacar">×</button>` : ""}</div>`;
     if (est) return `<div class="qi">${cab}<div class="dim">+1 unidad en el tablero: le sirve a cualquier comp.</div></div>`;
     let l = emb ? quienEmblema(k).map(u => ({ n: u.n, r: 8, u: 0, emb: u.v })) : rankItem(k, fija);
     const enC = l.filter(o => enComp.has(o.n)), otros = l.filter(o => !enComp.has(o.n));
@@ -766,7 +766,7 @@ function htmlTablero(c) {
     for (let col = 0; col < 7; col++) {
       const i = f * 7 + col, n = en[i];
       if (!n) { h += `<div class="hx${S.selHex !== null ? " dst" : ""}" data-hex="${i}"></div>`; continue; }
-      const its = !mio && itemsDe(n, c).length && (c.og?.items?.[pretty(n)] || (c.carries || []).includes(n)) ? itemsDe(n, c) : [];
+      const its = !mio && itemsDe(n, c).length && (c.og?.items?.[pretty(n)] || c.its?.[pretty(n)] || (c.carries || []).includes(n)) ? itemsDe(n, c) : [];
       const st = mio ? unidades(n)[0] || 1 : 0;
       h += `<div class="hx u${ok.has(key(n)) ? "" : " falta"}${S.selHex === i ? " sel" : ""}" data-hex="${i}" data-n="${esc(n)}" draggable="true" style="--cc:var(--c${cost(n)})" data-tip="${esc(pretty(n))}">
         <div class="in">${esc(mono(n))}<img src="${esc(icono(n))}" alt="" onerror="this.remove()"></div><span class="nm">${esc(pretty(n))}${st > 1 ? ` <b class="estr">${"★".repeat(st)}</b>` : ""}</span>
@@ -854,6 +854,86 @@ function armarEtapa(final, nUnits, maxCost, previo, forzar = []) {
   }
   return us.sort((a, b) => cost(a) - cost(b));
 }
+// ---------- desbloqueables en el camino (22/12, "sin asumir que los BLOQUEADOS estén desbloqueados") ----------
+// reqDe: qué pide el texto "u" de datos.js, en algo que se pueda revisar contra un tablero. Lo que depende de la partida
+// (asesinatos, daño, rerrolear antes del carrusel, ganar seguidas) no se puede ver: cuenta solo lo que sí (nivel, rasgos).
+const REQ = new Map();
+function reqDe(n) {
+  n = pretty(n); if (REQ.has(n)) return REQ.get(n);
+  const u = info(n).u || "", todos = Object.keys(D.champs), lo = u.toLowerCase();
+  const rasgosEn = s => [...new Set(todos.flatMap(traitsOf))].filter(t => t !== "Collab" && s.toLowerCase().includes(t.toLowerCase()));
+  const alts = u.split(" · ").map(p => {
+    const r = { nivel: +(p.match(/nivel\s+(\d+)/i) || [])[1] || 0 };
+    let m;
+    if ((m = p.match(/(\d+)\+?\s+rasgos\s+no\s+únicos/i))) r.noUnicos = +m[1];
+    else if ((m = p.match(/(\d+)\s+(.+?)\s+distint/i))) r.distintos = [+m[1], rasgosEn(m[2])];
+    else if ((m = p.match(/(\d*)\s*niveles de estrella(?: de)? (.+?)(?:,|$)/i))) r.estrellas = [+m[1] || 4, rasgosEn(m[2])];
+    // "Rasgos A/B/C activos" (era Galio, que resultó libre: 22/12): alcanza con uno de esos rasgos
+    else if ((m = p.match(/^Rasgos (.+?) activos/i))) { r.alguno = rasgosEn(m[1]); r.nivel = 0; }
+    else { const ts = rasgosEn(p); if (ts.length) r[/\b(un|en un)\b/i.test(p) ? "alguno" : "activoUno"] = ts; }
+    const nom = todos.filter(m2 => m2 !== n && nombraA(p, m2));
+    if (nom.length) r.nombra = nom;
+    return r;
+  });
+  REQ.set(n, alts); return alts;
+}
+// ¿se desbloquea n con este tablero (solo unidades que ya salen) en este nivel? estrellas: 2★ desde nivel 6
+function cumple(n, us, nv) {
+  const cnt = contar(us), act = t => (cnt[t] || 0) >= ((cortesDe(t) || [1])[0]), est = nv >= 6 ? 2 : 1;
+  return reqDe(n).some(r => {
+    if (r.nivel && nv < r.nivel) return false;
+    if (r.nombra && !r.nombra.some(m => us.includes(m))) return false;
+    if (r.noUnicos && activosNoUnicos(cnt).length < r.noUnicos) return false;
+    if (r.distintos && us.filter(m => traitsOf(m).some(t => r.distintos[1].includes(t))).length < r.distintos[0]) return false;
+    if (r.estrellas && us.filter(m => traitsOf(m).some(t => r.estrellas[1].includes(t))).length * est < r.estrellas[0]) return false;
+    if (r.activos && !r.activos.every(act)) return false;
+    if (r.activoUno && !r.activoUno.some(act)) return false;
+    if (r.alguno && !us.some(m => traitsOf(m).some(t => r.alguno.includes(t)))) return false;
+    return true;
+  });
+}
+// recorre los pasos [{nv, us}] (el último = el Final, que NO se cambia: es la comp tal cual) y en cada uno deja solo los
+// bloqueados que ya se pudieron desbloquear. Los que no: en su lugar va otro que sí sale (primero uno de la comp, después
+// el que más sinergias de la comp suma). Si para desbloquearlo hace falta uno más en su lugar (Smeech: 9 sinergias con 9
+// unidades), ese "primero" queda anotado en pre: [[bloqueado, el que va antes]].
+function liberarPasos(c, etapas) {
+  // lo que ya tenés de la comp está desbloqueado (los tuyos que no son de la comp no se usan de relleno: el camino es fijo)
+  const final = c.units.map(pretty), W = contar(final), res = [];
+  const ya = new Set(Object.keys(S.copies).filter(n => S.copies[n]).map(pretty).filter(n => final.includes(n)));
+  const sale = m => !info(m).u || ya.has(m);
+  const valor = (m, us) => (final.includes(m) ? 10 : 0) + traitsOf(m).filter(t => W[t]).length * 2 + Object.entries(contar([...us, m])).filter(([t, v]) => W[t] && v >= ((cortesDe(t) || [1])[0])).length + cost(m) * 0.3;
+  etapas.forEach((e, i) => {
+    const esFin = i === etapas.length - 1, cmax = (COSTO_NIVEL[e.nv] || 5) + (esFin ? 1 : 0);
+    let us = e.us.map(pretty);
+    // lo que se desbloqueó jugando el nivel anterior (Kobuko en nivel 4 → Tristana entra en el 5)
+    if (i) { const pv = res[i - 1]; for (const x of us) if (!sale(x) && cumple(x, pv.us.filter(sale), pv.nv)) ya.add(x); }
+    // los bloqueados que se van desbloqueando con lo que hay (uno puede abrir a otro: Thresh da Vocalista para Galio)
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      let cambio = false;
+      for (const x of us) if (!sale(x) && cumple(x, us.filter(sale), e.nv)) { ya.add(x); cambio = true; }
+      if (!cambio) break;
+    }
+    const pre = [], cambios = [];
+    for (const x of us.filter(m => !sale(m))) {
+      const base = us.filter(m => m !== x && sale(m));
+      const cand = Object.keys(D.champs).filter(m => traitsOf(m).length && sale(m) && !us.includes(m) && cost(m) <= cmax + 1);
+      // ¿con uno en su lugar se desbloquea? (ese va primero y después sale)
+      // también otro bloqueado que ya se desbloquea con lo que hay (Tristana pide Hyperpop activo: Ziggs + Kobuko, y Kobuko sale con Ziggs)
+      const cand2 = [...cand, ...Object.keys(D.champs).filter(m => info(m).u && !sale(m) && !us.includes(m) && cost(m) <= cmax + 1 && cumple(m, base, e.nv))];
+      const abre = cand2.filter(m => cumple(x, [...base, m], e.nv)).sort((a, b) => !!info(a).u - !!info(b).u || valor(b, base) - valor(a, base))[0];
+      // en el Final: "primero va abre y cuando sale x, lo cambiás". En los otros pasos va el que lo desbloquea y x entra
+      // en el paso siguiente (así no se juntan varios "primero" en un mismo nivel)
+      if (esFin) { if (abre) ya.add(x); pre.push([x, abre || null]); continue; }
+      const otro = (abre && cost(abre) <= cmax ? abre : null) || cand.filter(m => cost(m) <= cmax).sort((a, b) => valor(b, base) - valor(a, base))[0];
+      if (otro) { us[us.indexOf(x)] = otro; cambios.push([x, otro]); if (info(otro).u) ya.add(otro); }
+    }
+    res.push({ ...e, us, pre, cambios });
+  });
+  return res;
+}
+const notaPre = pre => pre.filter(([x]) => !S.copies[pretty(x)]).map(([x, m]) => m
+  ? `<span class="prebl">Primero <b>${esc(m)}</b> en el lugar de ${esc(x)}: así se desbloquea ${esc(x)} (${esc(info(x).u)}); cuando salga, cambialo.</span>`
+  : `<span class="prebl">${esc(x)} puede no salir con este tablero (${esc(info(x).u)}): mientras, poné otra en su lugar.</span>`).join(" ");
 const CAMINO = new Map();
 // costo máximo que conviene meter en cada nivel (lo que sale seguido en la tienda) y en qué ronda se sube
 const COSTO_NIVEL = { 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 4, 9: 5, 10: 5 };
@@ -903,11 +983,20 @@ function camino(c) {
     pasos.push({ nv, ronda: ronda(nv), us, adel, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h });
     prev = us;
   }
+  // 22/12: los bloqueados entran recién cuando el tablero de antes los pudo desbloquear
+  const lib = liberarPasos(c, [...pasos.map(p => ({ nv: p.nv, us: p.us })), { nv: nvFin, us: final }]);
+  let ant = null;
+  pasos.forEach((p, i) => { const l = lib[i];
+    if (l.cambios.length) { p.us = l.us.slice().sort((a, b) => cost(a) - cost(b)); p.adel = (p.adel || []).filter(([n]) => p.us.includes(n));
+      if (!p.us.includes(p.h)) p.h = holder(p.us); }
+    p.pre = l.pre; p.bloq = l.cambios;
+    p.entran = ant ? p.us.filter(n => !ant.includes(n)) : []; p.salen = ant ? ant.filter(n => !p.us.includes(n)) : []; ant = p.us; });
+  const preFin = lib[lib.length - 1].pre;
   // plan B: si no llegás al nivel de la comp final, el mejor tablero con un nivel menos (puede usar costos más altos)
   const nB = nvFin - 1, ultP = pasos[pasos.length - 1];
   let planB = null;
   if (!rr && nB >= 6) { const b = armarEtapa(final, nB, Math.min(5, (COSTO_NIVEL[nB] || 4) + 1), ultP?.us); if (!ultP || b.join() !== ultP.us.join()) planB = b; }
-  const res = { armado: true, libres, rr, N, nvFin, final, baratos, pasos, planB, carry, hB: planB && holder(planB), rondaFin: ronda(nvFin), ronda };
+  const res = { armado: true, libres, rr, N, nvFin, final, baratos, pasos, planB, carry, preFin, hB: planB && holder(planB), rondaFin: ronda(nvFin), ronda };
   if (CAMINO.size > 50) CAMINO.clear();
   CAMINO.set(k, res); return res;
 }
@@ -929,11 +1018,11 @@ function caminoOpgg(c, pr) {
     const nm = (pr.no[nv] || "").match(/^(.+?) lleva(?:n)? (?:los )?objetos/i);
     if (nm) { const u = L.find(u => champProg(u[0]) === pretty(nm[1].trim()) || u[0] === nm[1].trim()); if (u) hU = u; }
     const h = hU ? champProg(hU[0]) : us[0];
-    pasos.push({ nv, ronda: cm.ronda(nv), us, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h, nota: pr.no[nv] });
+    pasos.push({ nv, ronda: cm.ronda(nv), us, entran: prev ? us.filter(n => !prev.includes(n)) : [], salen: prev ? prev.filter(n => !us.includes(n)) : [], h, nota: pr.no[nv], pre: pr.pre?.[nv] || [] });
     prev = us;
   }
   const ult = pasos.pop();
-  return { ...cm, pasos, final: ult.us, nvFin: ult.nv, rondaFin: ult.ronda, planB: null, notaFin: ult.nota };
+  return { ...cm, pasos, final: ult.us, nvFin: ult.nv, rondaFin: ult.ronda, planB: null, notaFin: ult.nota, preFin: ult.pre };
 }
 function htmlCamino(c, pr, sinOtras, cmO) {
   const cm = cmO || (pr && !pr.prog ? caminoOpgg(c, pr) : camino(c)), fin = new Set(cm.final), ok = new Set(owned().map(key));
@@ -953,7 +1042,8 @@ function htmlCamino(c, pr, sinOtras, cmO) {
   const todos = [...cm.pasos.map(p => ({ nv: p.nv, us: p.us })), { nv: cm.nvFin, us: cm.final }];
   const proxDe = us => { const ya = new Set(us), m = new Map();
     // 13/12: también las temporales (Viego en nivel 6 no salía): van con borde punteado y "temporal" en el cartel
-    for (const p of todos) for (const n of p.us) if (!ya.has(n) && !m.has(n) && p.nv > 0) m.set(n, p.nv);
+    // 22/12: los bloqueados no "salen" en la tienda (están en "Para desbloquear")
+    for (const p of todos) for (const n of p.us) if (!ya.has(n) && !m.has(n) && p.nv > 0 && !(info(n).u && !S.copies[pretty(n)])) m.set(n, p.nv);
     return [...m].filter(([, nv]) => nv); };
   const htmlProx = (us, nv) => { const l = proxDe(us).filter(([, v]) => v > nv); if (!l.length) return "";
     // 12/12: solo caritas con el nivel en que entran (el nombre y el costo, al pasar el mouse)
@@ -970,17 +1060,19 @@ function htmlCamino(c, pr, sinOtras, cmO) {
     const y = l => l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0];
     return `<div class="bloqav" data-verdesb="1" title="${esc(nuevosB.map(n => `${n}: ${info(n).u}`).join(" · "))}"><span class="blk"></span><span><b>${esc(y(nuevosB))}</b> no ${nuevosB.length > 1 ? "salen" : "sale"} en la tienda: ${nuevosB.length > 1 ? "hay que desbloquearlos" : "hay que desbloquearlo"}.</span><u title="Ver cómo desbloquearlos (arriba)"><svg width="11" height="11" viewBox="0 0 10 10"><path d="M5 8.5V1.8M2 4.6 5 1.6l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></u></div>`;
   };
+  // 25/12: la que tenés en la BANCA (todavía no en el tablero) va a color con un iconito de banco
+  const enTab = n => S.board.has(n) || S.board.has(pretty(n));
   const fila = (tit, cuando, us, nota, cls = "", nuevos = [], prox = "") => { const nvF = +(tit.match(/^(?:Nivel|Final · nivel) (\d+)/) || [])[1] || 0;
     const av = avisoBloq(us);
     return `<div class="etapa ${cls}${nvF && nvF === S.nivSel ? " act" : ""}"${nvF ? ` data-nivp="${nvF}"` : ""}><div class="eh"><b>${tit}</b><span>${cuando}</span></div>
-    <div class="units">${us.map(n => tile(n, { stars: mant.has(n) ? unidades(n)[0] || 1 : 0, mk: [...(cls.includes("final") ? [] : [fin.has(n) ? "fijo" : "tmp"]), ...(nuevos.includes(n) ? ["nvo"] : [])], cls: (mant.has(n) ? "mant " : fin.has(n) ? "queda " : cm.armado ? "relleno " : "") + (ok.has(key(n)) ? "own " : ""), attr: !fin.has(n) && cm.armado ? 'title="No es de la comp: va de relleno hasta que lleguen las de la comp"' : "" })).join("")}</div>
+    <div class="units">${us.map(n => tile(n, { stars: mant.has(n) ? unidades(n)[0] || 1 : 0, mk: [...(cls.includes("final") ? [] : [fin.has(n) ? "fijo" : "tmp"]), ...(nuevos.includes(n) ? ["nvo"] : [])], cls: (mant.has(n) ? "mant " : fin.has(n) ? "queda " : cm.armado ? "relleno " : "") + (ok.has(key(n)) ? (enTab(n) ? "own " : "own banca ") : ""), attr: !fin.has(n) && cm.armado ? 'title="No es de la comp: va de relleno hasta que lleguen las de la comp"' : ok.has(key(n)) && !enTab(n) ? 'title="La tenés en la banca: guardala para cuando suba a este nivel"' : "" })).join("")}</div>
     <div class="tabs">${sins(us)}</div>${nota ? `<div class="en">${nota}</div>` : ""}${av}${prox}</div>`; };
   const ba = cm.baratos.map(esc).join(", ") || esc(cm.carry);
   const ult = cm.pasos[cm.pasos.length - 1]?.us || [];
   const pasa = cm.final.filter(n => !ult.includes(n)).sort((a, b) => cost(b) - cost(a)).slice(0, 4);
   const notaPaso = (p, i) => {
     const ad = (p.adel || []).length ? `Ya tenés <b>${p.adel.map(([n]) => esc(n)).join(", ")}</b>: ${p.adel.length > 1 ? "ponelas" : "ponela"} ya, en lugar de ${p.adel.map(([, r]) => esc(r)).join(", ")}. ` : "";
-    return ad + notaPaso0(p, i);
+    return ad + notaPre(p.pre || []) + notaPaso0(p, i);
   };
   // 12/12 (menos texto): los que entran ya van marcados con "+" en la carita; queda una línea de qué hacer y otra con ítems / salen
   const notaPaso0 = (p, i) => {
@@ -997,11 +1089,11 @@ function htmlCamino(c, pr, sinOtras, cmO) {
   // no hay que bajar y se sigue viendo la comp y lo que falta
   const desde = S.nivSel || 0, ocultos = cm.pasos.filter(p => p.nv < desde).length;
   let h = `<div class="sub"${S.nivSel ? ' style="margin-top:18px"' : ""}>Camino · nivel por nivel${S.nivSel ? `<span>${ocultos ? `desde nivel ${desde} · ` : ""}tocá otro nivel arriba</span>` : ""}</div>`
-    + `<div class="pley cley"><i class="mk fijo">✓</i>se queda <i class="mk tmp">−</i>temporal <i class="mk nvo">+</i>entra en este nivel<span class="leyown">apagada = no la tenés</span></div>`
+    + `<div class="pley cley"><i class="mk fijo">✓</i>se queda <i class="mk tmp">−</i>temporal <i class="mk nvo">+</i>entra en este nivel<span class="leyown">apagada = no la tenés · <i class="leyb"></i>en la banca</span></div>`
     + cm.pasos.map((p, i) => { const nm = notaMant(p.sw || [], p.us);
       return p.nv < desde ? "" : fila(`Nivel ${p.nv}`, p.ronda, p.us, notaPaso(p, i) + nm, "nivp" + (cm.rr && p.nv === cm.N ? " roll" : ""), p.entran, htmlProx(p.us, p.nv)); }).join("")
     + fila(`Final · nivel ${cm.nvFin}`, cm.rondaFin, cm.final,
-      notaMant(cm.swFin || [], cm.final) + ((r => r ?` <span class="embn">Con tu emblema: ${r.quien.map(([t, n]) => `${esc(t)} en <b>${esc(n)}</b>`).join(", ")}${r.cambios.length ? `; sacá ${r.cambios.map(([a, b]) => `<b>${esc(a)}</b> → <b>${esc(b)}</b>`).join(", ")}` : ""}.</span>` : "")(conEmblema(c, cm.final, cm.nvFin))), "final" + (cm.rr && cm.nvFin === cm.N ? " roll" : ""), cm.final.filter(n => !ult.includes(n)));
+      notaMant(cm.swFin || [], cm.final) + notaPre(cm.preFin || []) + ((r => r ?` <span class="embn">Con tu emblema: ${r.quien.map(([t, n]) => `${esc(t)} en <b>${esc(n)}</b>`).join(", ")}${r.cambios.length ? `; sacá ${r.cambios.map(([a, b]) => `<b>${esc(a)}</b> → <b>${esc(b)}</b>`).join(", ")}` : ""}.</span>` : "")(conEmblema(c, cm.final, cm.nvFin))), "final" + (cm.rr && cm.nvFin === cm.N ? " roll" : ""), cm.final.filter(n => !ult.includes(n)));
   if (cm.planB) h += `<div class="planb">` + fila(`Plan B · si no llegás a nivel ${cm.nvFin}`, `quedate en ${cm.planB.length}`, cm.planB,
     `Sin oro o sin vida para subir: armá este tablero y roleá para 2★. Ítems en <b>${esc(cm.hB)}</b>.`) + `</div>`;
   return h + (sinOtras ? "" : htmlParecidas(c, ult));
@@ -1119,8 +1211,38 @@ function pasosDesbloqueo(n, hechos = new Set(), prof = 0, pref = {}) {
         + (deComp < N ? ` <span class="dim">(la comp no trae ${N}: no vendas los de relleno que sirvan y sumá otros baratos)</span>` : "") });
     }
   }
+  // "Nivel 9 con 9+ rasgos no únicos activos" (22/12, Smeech en Clásica Jhin: la comp sin él activa 8 y nunca salía;
+  // la guía no decía que hacía falta UNA unidad más en el lugar libre para llegar a 9)
+  const mr = u.match(/(\d+)\+?\s+rasgos\s+no\s+únicos/i);
+  if (mr) pasos.push(pasoRasgos(n, +mr[1], +(u.match(/nivel\s+(\d+)/i) || [])[1] || 9, pref, hechos));
   pasos.push({ n, html: `<b>${esc(n)}</b>: ${esc(u)}` });
   return pasos;
+}
+// rasgo "único" = de un solo campeón (Magnate Discográfico): no cuenta. Activo = llega al primer corte.
+const rasgoUnico = t => t !== "Collab" && Object.keys(D.champs).filter(m => enLista(t, traitsOf(m))).length <= 1;
+const activosNoUnicos = cnt => Object.entries(cnt).filter(([t, v]) => !t.startsWith("__") && !rasgoUnico(t) && v >= ((cortesDe(t) || [1])[0])).map(([t]) => t);
+function pasoRasgos(n, N, nv, pref, hechos) {
+  const todos = Object.keys(D.champs), cmax = (COSTO_NIVEL[nv] || 5) + 1;
+  const base = todos.filter(m => m !== n && (pref[m] ?? 9) === 0), act = l => activosNoUnicos(contar(l));
+  const k0 = act(base).length, adds = [];
+  let lista = [...base];
+  // el mismo que dice el Final del Camino (liberarPasos), así no dicen dos nombres distintos
+  const lp = liberarPasos({ units: [...base, n] }, [{ nv, us: [...base, n] }])[0].pre.find(([x]) => x === n);
+  if (lp && lp[1] && act([...base, lp[1]]).length >= N) { adds.push(lp[1]); lista.push(lp[1]); }
+  for (let lugar = lista.length; lugar < nv && act(lista).length < N; lugar++) {
+    const cand = todos.filter(m => m !== n && !lista.includes(m) && (!info(m).u || hechos.has(m)) && cost(m) <= cmax);
+    const mejor = cand.map(m => [m, act([...lista, m]).length]).sort((a, b) => b[1] - a[1] || (pref[a[0]] ?? 9) - (pref[b[0]] ?? 9) || cost(a[0]) - cost(b[0]))[0];
+    if (!mejor || mejor[1] <= act(lista).length) break;
+    adds.push(mejor[0]); lista.push(mejor[0]);
+  }
+  const kf = act(lista).length, nuevos = act(lista).filter(t => !act(base).includes(t));
+  const ahora = S.syn && Object.keys(S.syn).length ? activosNoUnicos(S.syn).length : null;
+  let h = `Llegá a <b>${N} sinergias activas</b> en nivel ${nv} (no cuentan las de un solo campeón). La comp sin ${esc(n)} activa <b>${k0}</b>`;
+  if (k0 >= N) h += ": con la comp alcanza.";
+  else if (adds.length && kf >= N) h += `: sumá <b>${adds.map(esc).join(" + ")}</b> en el lugar libre (activa ${nuevos.map(esc).join(", ")}) y cuando salga ${esc(n)}, sacalo${adds.length > 1 ? "s" : ""}.`;
+  else h += `: con los lugares libres no llega a ${N}; un emblema o una sinergia de 1 de más ayuda.`;
+  if (ahora != null) h += ` <span class="dim">Ahora tenés ${ahora} activas.</span>`;
+  return { n: null, t: nuevos[0] || null, html: h };
 }
 function htmlDesbloqueos(c, us) {
   const bloq = [...new Set(us.map(pretty))].filter(n => info(n).u);
@@ -1227,8 +1349,8 @@ function candMant(c) {
     .map(n => ({ n, st: unidades(n)[0] || 1, comp: enComp.has(key(n)) }))
     .sort((a, b) => b.st - a.st || b.comp - a.comp || cost(b.n) - cost(a.n));
 }
-// por defecto: las de la comp desde 2★; las otras, 3★ o 2★ de 4-5
-const mantPorDefecto = u => u.st >= 3 || (u.st >= 2 && (u.comp || cost(u.n) >= 4));
+// por defecto: TODAS las de la comp (16/12: la guía se rearma sola con lo que te sale); las otras, 3★ o 2★ de 4-5
+const mantPorDefecto = u => u.comp || u.st >= 3 || (u.st >= 2 && cost(u.n) >= 4);
 const mantenidas = c => candMant(c).filter(u => S.mant[u.n] ?? mantPorDefecto(u));
 // una lista de un nivel → la misma con las tuyas adentro. noTocar = carries / el que lleva los ítems
 function adaptarLista(c, us, nv, esFinal, keep, noTocar) {
@@ -1243,6 +1365,21 @@ function adaptarLista(c, us, nv, esFinal, keep, noTocar) {
     if (L.includes(k)) continue;
     if (L.length < nv) { L.push(k); sw.push([k, null]); continue; } // lugar libre
     const v0 = val(L); let best = null;
+    // 16/12: una de la COMP que ya tenés (Syndra / Annie en nivel 4, que la comp suma en el 6) entra antes en lugar de
+    // una que después sale (temporal o relleno): la que menos se pierde al sacarla. Así no se aleja de la comp original.
+    if (fin.has(k) || fin.has(pretty(k))) {
+      let t = null;
+      for (let i = 0; i < L.length; i++) { const x = L[i];
+        if (fin.has(x) || fin.has(pretty(x)) || carr.has(pretty(x)) || noTocar.has(x) || ks.includes(x)) continue;
+        const pr = L.slice(); pr[i] = k; const p = val(pr);
+        if (!t || p > t.p) t = { p, i }; }
+      // si no hay temporales (o el temporal lleva los ítems), en lugar de otra de la comp que todavía NO tenés
+      if (!t) for (let i = 0; i < L.length; i++) { const x = L[i];
+        if (carr.has(pretty(x)) || noTocar.has(x) || ks.includes(x)) continue;
+        const pr = L.slice(); pr[i] = k; const p = val(pr);
+        if (!t || p > t.p) t = { p, i }; }
+      if (t) { sw.push([k, L[t.i]]); L[t.i] = k; continue; }
+    }
     for (let i = 0; i < L.length; i++) { const x = L[i];
       if (carr.has(pretty(x)) || noTocar.has(x) || ks.includes(x)) continue;
       const pr = L.slice(); pr[i] = k; const p = val(pr) + (fin.has(x) ? 0 : 0.5); // primero sale el relleno
@@ -1271,9 +1408,9 @@ function adaptarProg(c, pr, keep) {
 }
 function htmlGuiaSel(c, keep) {
   const cand = candMant(c);
-  let h = `<div class="seg gseg"><button class="${S.guiaV === "fija" ? "on" : ""}" data-guiav="fija" title="La comp tal cual">Guía fija</button><button class="${S.guiaV === "tab" ? "on" : ""}" data-guiav="tab" title="La comp con las unidades tuyas que quieras dejar en el tablero">Con tu tablero</button></div>`;
+  let h = `<div class="seg gseg"><button class="${S.guiaV === "fija" ? "on" : ""}" data-guiav="fija" title="La guía de la comp tal cual la juegan en las páginas, sin cambios">Comp original</button><button class="${S.guiaV === "tab" ? "on" : ""}" data-guiav="tab" title="La comp con las unidades tuyas que quieras dejar en el tablero">Adaptada a tus fichas</button></div>`;
   if (S.guiaV !== "tab") return h;
-  if (!cand.length) return h + `<div class="mantx dim">No tenés unidades fuera de la comp: queda igual que la fija.</div>`;
+  if (!cand.length) return h + `<div class="mantx dim">Todavía no tenés unidades: queda igual que la fija.</div>`;
   const ks = new Set(keep.map(u => u.n));
   return h + `<div class="mantx"><span>Dejar en el tablero:</span>${cand.map(u => `<span class="mantc${ks.has(u.n) ? " on" : ""}" data-mant="${esc(u.n)}" title="${ks.has(u.n) ? "Tocá para no usarla" : "Tocá para dejarla en el tablero"}">${tile(u.n, { stars: u.st })}</span>`).join("")}</div>`;
 }
@@ -1351,14 +1488,17 @@ function asignarProg() {
   }
 }
 function progDe(c) {
+  // los tableros cambian si conseguís un bloqueado (ya está desbloqueado: entra donde lo pone OP.GG)
+  const sig = Object.keys(S.copies).filter(n => S.copies[n] && info(n).u).sort().join();
+  if (PROGC.__sig !== sig) { for (const k of Object.keys(PROGC)) delete PROGC[k]; PROGC.__sig = sig; }
   if (c.name in PROGC) return PROGC[c.name];
   if (!PROGA) asignarProg();
-  if (c.name in PROGA || compsWeb().some(o => o.name === c.name)) { PROGC[c.name] = PROGA[c.name] || null; return (PROGC[c.name] = extenderProg(c, PROGC[c.name])); }
+  if (c.name in PROGA || compsWeb().some(o => o.name === c.name)) { PROGC[c.name] = PROGA[c.name] || null; return (PROGC[c.name] = liberarProg(c, extenderProg(c, PROGC[c.name]))); }
   // comps que no son de la web (por sinergia): la más parecida, sin reservar
   let mejor = null, ms = 0;
   for (const oc of window.PROG?.comps || []) for (const p of oc.p) { const sc = puntajeProg(c, oc, p); if (sc > ms) { ms = sc; mejor = { ...p, titulo: oc.t, tier: oc.tier }; } }
   PROGC[c.name] = ms >= 0.5 ? mejor : null; // antes de extender: posAuto → itemsDe → progDe
-  return (PROGC[c.name] = extenderProg(c, PROGC[c.name]));
+  return (PROGC[c.name] = liberarProg(c, extenderProg(c, PROGC[c.name])));
 }
 // 13/12: el tablero de OP.GG a veces termina antes de la comp (Ionic Spark Annie: OP.GG llega a nivel 6 con 6 unidades y
 // la comp es de 8, faltaban Aurora / Gwen / Shyvana). Se suman los niveles que faltan, sin saltear ninguno: cada uno con
@@ -1412,6 +1552,17 @@ function extenderProg(c, p) {
   }
   return { ...p, b, no, ext: nv0 };
 }
+// 22/12: en los tableros de OP.GG los bloqueados entran recién cuando se pudieron desbloquear (mismo casillero y mismos
+// ítems para el que va en su lugar); el último tablero (la comp) no se toca
+function liberarProg(c, p) {
+  if (!p) return p;
+  const nvs = Object.keys(p.b).map(Number).sort((a, b) => a - b);
+  const lib = liberarPasos(c, nvs.map(nv => ({ nv, us: p.b[nv].map(u => champProg(u[0])) })));
+  const b = { ...p.b }, pre = {};
+  lib.forEach((l, i) => { const nv = nvs[i]; pre[nv] = l.pre;
+    if (l.cambios.length) b[nv] = p.b[nv].map(u => { const r = l.cambios.find(([x]) => x === champProg(u[0])); return r ? [r[1], ...u.slice(1)] : u; }); });
+  return { ...p, b, pre };
+}
 // progresión armada con los pasos del Camino, en el mismo formato que la de OP.GG ([campeón, fila, col, ★, carry, ítems])
 function progPrograma(c) {
   const cm = camino(c), b = {}, no = {};
@@ -1426,7 +1577,7 @@ function htmlProg(c, pr, lado = "", cm = null) {
   const nvs = Object.keys(pr.b).map(Number).sort((a, b) => a - b);
   S.nivP ||= {};
   // guía "Con tu tablero": si no tocaste un nivel, arranca en el de tu tablero
-  const nv = nvs.includes(S.nivP[c.name]) ? S.nivP[c.name] : (S.nivDef && (nvs.find(n => n >= S.nivDef) || nvs[nvs.length - 1])) || nvs[0];
+  const nv = nvs.includes(S.nivP[c.name]) ? S.nivP[c.name] : ((S.nivJ || S.nivDef) && (nvs.find(n => n >= (S.nivJ || S.nivDef)) || nvs[nvs.length - 1])) || nvs[0];
   S.nivSel = nv;
   const us = pr.b[nv].map(([k, row, col, st, carry, its]) => ({ n: champProg(k), f: 3 - row, col, st, carry, its: pr.prog ? its || [] : (its || []).map(itemDeEn).filter(Boolean) }));
   const ant = nvs[nvs.indexOf(nv) - 1], antes = ant ? new Set(pr.b[ant].map(u => champProg(u[0]))) : new Set();
@@ -1508,15 +1659,16 @@ function htmlStats(c) {
   // de todas las partidas (campeones.js: % de uso de cada ítem y mejora = pos. media del campeón − pos. con ese ítem)
   const og = c.og || {}, us = {};
   for (const n of c.units) { const o = og.us?.[pretty(n)], g = window.CAMP?.c?.[pretty(n)];
-    if (o?.it?.length) us[pretty(n)] = o;
+    // 26/12: solo emblemas / artefactos (sin ítems normales) o sin partidas → mejor los de todas las partidas
+    if (o?.it?.some(([k]) => X.receta[k]) && o.n) us[pretty(n)] = o;
     else if (g?.it?.length) us[pretty(n)] = { n: g.n, glob: true, it: g.it.filter(([k]) => X.receta[k] || X.unico?.[k]).slice(0, 6).map(([k, u, p]) => [k, u, g.avg != null && p != null ? g.avg - p : null, null]) }; }
   const lista = [...new Set(c.units)].filter(u => us[pretty(u)]);
   if (!lista.length) return `<div class="hint">No hay stats de esta comp.</div>`;
   if (!lista.includes(S.statU)) S.statU = (c.carries || []).find(u => lista.includes(u)) || lista[0];
   const u = us[pretty(S.statU)] || { it: [] };
-  let h = lineaStats(og.st) || `<div class="hint" style="padding-top:0">OP.GG no tiene stats de la comp entera: abajo, los de cada campeón.</div>`;
+  let h = lineaStats(og.st) || (c.hero ? `<div class="hint" style="padding-top:0">Se juega con un aumento heroico: sin stats de la comp (Riot no deja mostrar win rates de aumentos). Abajo, los ítems de cada campeón.</div>` : "") || `<div class="hint" style="padding-top:0">OP.GG no tiene stats de la comp entera: abajo, los de cada campeón.</div>`;
   h += `<div class="stu">${lista.map(n => `<button class="stb${n === S.statU ? " on" : ""}" data-stu="${esc(n)}" title="${esc(n)}">${tile(n, {})}</button>`).join("")}</div>`;
-  h += `<div class="sub">${esc(S.statU)}${u.star ? ` <span class="estr">${"★".repeat(u.star)}</span>` : ""}<span class="dim"> · ${miles(u.n)} partidas${u.glob ? " · en todas las comps" : ""}</span></div>`;
+  h += `<div class="sub">${esc(S.statU)}${u.star ? ` <span class="estr">${"★".repeat(u.star)}</span>` : ""}<span class="dim"> · ${miles(u.n)} partidas${u.glob ? " · en todas las comps" : u.viejo ? " · de la descarga anterior (OP.GG dejó de mandarlos)" : ""}</span></div>`;
   if (u.it.length) h += `<table class="stt"><tr><th>Objeto</th><th title="Partidas en las que lo llevaba">Uso</th><th title="Cuánto mejora la posición media">Mejora</th></tr>
     ${u.it.map(([k, hold, d, g]) => `<tr><td>${itIc(k)} ${esc(itNomSt(k))}${g === "core" ? ` <span class="tag">clave</span>` : ""}</td><td>${pc(hold)}</td>
       <td class="${d > 0.05 ? "up" : d < -0.05 ? "dn" : ""}">${d == null ? "–" : (d > 0 ? "+" : "") + d.toFixed(2)}</td></tr>`).join("")}</table>`;
@@ -1627,6 +1779,9 @@ function candidatosVenta(precio) {
   for (const n of owned()) for (const st of new Set(unidades(n))) if (!precio || precioVenta(n, st) === precio) out.push([n, st]);
   return out;
 }
+// 25/12: tu nivel leído del juego ("Nv. 4"). Al cambiar, la Progresión de la Guía pasa a tu nivel (se olvida el nivel
+// que tocaste a mano: si después tocás otro, ese queda hasta que subas de nuevo)
+window.onNivel = n => { if (!n || n === S.nivJ) return; S.nivJ = n; S.nivP = {}; draw(); };
 window.onVenta = precio => {
   clearTimeout(S.ventaT);
   const cand = candidatosVenta(precio);
@@ -1732,15 +1887,22 @@ function parecido(r, c) {
 const compDeRival = r => { if (r._rc !== undefined) return r._rc; let m = null, mp = 0; for (const c of compsWeb()) { const p = parecido(r, c); if (p > mp) { mp = p; m = c; } } return (r._rc = m && mp >= 0.35 ? { c: m, p: mp } : null); };
 // cuántos rivales van por la misma comp (o una muy parecida)
 const disputa = c => S.rivales.filter(r => parecido(r, c) >= 0.45);
-window.onRival = syn => { if (syn) delete syn.__ocultas;
+window.onRival = (syn, nombre) => { if (syn) delete syn.__ocultas;
   if (!syn || Object.keys(syn).length < 2) return;
   if (S.syn && Object.keys(S.syn).length && simil(syn, S.syn) >= 0.85) return; // es tu propia arena
-  const ya = S.rivales.find(r => simil(r.syn, syn) >= 0.7);
-  if (ya) { ya.syn = syn; ya.t = Date.now(); ya._rc = undefined; }
-  else if (S.rivales.length < 7) S.rivales.push({ syn, t: Date.now() });
-  else { S.rivales.sort((a, b) => a.t - b.t); S.rivales[0] = { syn, t: Date.now() }; }
+  nombre = (nombre || "").trim() || null;
+  // con nombre (leído del juego) se junta por nombre; sin nombre, por parecido de sinergias
+  const ya = (nombre && S.rivales.find(r => r.nombre === nombre)) || S.rivales.find(r => (!nombre || !r.nombre) && simil(r.syn, syn) >= 0.7);
+  if (ya) { ya.syn = syn; ya.t = Date.now(); ya._rc = undefined; if (nombre) ya.nombre = nombre; }
+  else if (S.rivales.length < 7) S.rivales.push({ syn, t: Date.now(), nombre });
+  else { S.rivales.sort((a, b) => a.t - b.t); S.rivales[0] = { syn, t: Date.now(), nombre }; }
   draw();
 };
+// qué unidades tiene (probablemente) un rival en el tablero: las de su comp que explican su panel de sinergias
+function unidadesRival(r) {
+  const rc = compDeRival(r); if (!rc) return [];
+  return rc.c.units.filter(n => D.champs[n] && traitsOf(n).filter(t => t !== "Collab").every(t => r.syn[t]));
+}
 // copias de un campeón que (estimamos) ya se llevaron los rivales que juegan sus sinergias
 function deRivales(n) {
   let x = 0;
@@ -1784,10 +1946,7 @@ function htmlRivales(list, fija) {
   const grupos = new Map();
   for (const r of S.rivales) { const rc = compDeRival(r), k = rc ? rc.c.name : "?"; grupos.set(k, (grupos.get(k) || 0) + 1); }
   const mia = fija && fija.tipo !== "mio" ? fija : null;
-  h += `<div class="sub">Lo que se juega en la mesa</div><div class="mesa">${[...grupos].sort((a, b) => b[1] - a[1]).map(([k, v]) =>
-    `<span class="mc${v >= 2 ? " malo" : ""}${mia && k === mia.name ? " vos" : ""}">${k === "?" ? "No sé qué juega" : esc(k)}${v > 1 ? ` <b>×${v}</b>` : ""}</span>`).join("")}</div>`;
-  const rm = rasgosMesa();
-  if (rm.length) h += `<div class="mesa">${rm.map(([t, k]) => `<span class="mini${k >= 3 ? " malo" : ""}">${iconoRasgo(t)}${esc(t)} <b>${k}</b></span>`).join("")}</div>`;
+  h += htmlMesa(grupos, mia);
 
   // 2) tu comp
   const tuyos = mia && mia.tipo === "web" ? disputa(mia).length : S.syn && Object.keys(S.syn).length ? S.rivales.filter(r => simil(r.syn, S.syn) >= 0.5).length : 0;
@@ -1804,10 +1963,43 @@ function htmlRivales(list, fija) {
   }).filter(o => o.d <= 1).sort((a, b) => b.sc - a.sc);
   const vistoC = new Set(); // la misma comp de dos webs (ej. "Clásica Jhin" y "Classical Jhin"): una sola
   const ops = ops0.filter(o => { const k = (o.c.carries || [])[0] || o.c.name; if (vistoC.has(k)) return false; vistoC.add(k); return true; }).slice(0, 6);
-  if (ops.length) h += `<div class="sub">Te conviene ir por</div>` + ops.map(({ c, d, lib, own }) => `<div class="etapa par alt" data-comp="${esc(c.name)}"><div class="eh"><b>${esc(c.name)}</b>
-      <span>${d ? `<b class="medio">la juega 1</b>` : `<b class="bueno">nadie la juega</b>`} · fichas libres <b class="${lib >= 0.85 ? "bueno" : lib >= 0.65 ? "medio" : "malo"}">${pct0(lib)}</b>${own ? ` · tenés ${own}/${c.units.length}` : ""} · ${esc(planDe(c)?.et || "")}</span></div>
-      <div class="altc">${(c.carries || []).slice(0, 3).map(u => `<span class="mini">${esc(u)}</span>`).join("")}</div></div>`).join("");
+  if (ops.length) h += `<div class="sub convh">Te conviene ir por <span class="dim">· comps libres para vos</span></div>` + htmlAlt(ops);
   return h;
+}
+// "Lo que se juega en la mesa" (26/12): una fila por rival = nombre (leído del juego al visitar su arena) · su comp,
+// y abajo las unidades que (por su panel de sinergias) tiene en el tablero. La banca no se ve (no hay nombres escritos).
+function htmlMesa(grupos, mia) {
+  const n = S.rivales.length;
+  const cara = (u, cls = "") => `<span class="rcar ${cls}" style="--cc:var(--c${cost(u)})" data-tip="${esc(pretty(u))}"><img src="${esc(icono(u))}" alt=""></span>`;
+  const filas = S.rivales.map((r, i) => {
+    const rc = compDeRival(r), c = rc?.c, us = unidadesRival(r), k = c ? grupos.get(c.name) || 1 : 1;
+    const car = c ? ((c.carries && c.carries.length ? c.carries : c.units)[0]) : null;
+    return `<div class="mriv${k >= 2 ? " malo" : ""}${mia && c && c.name === mia.name ? " vos" : ""}"${c ? ` data-comp="${esc(c.name)}"` : ""}>
+      <span class="mav" style="--cc:var(--c${car ? cost(car) : 1})">${car ? `<img src="${esc(icono(car))}" alt="">` : "?"}</span>
+      <div class="mrb"><div class="mrt"><b class="mrn">${esc(r.nombre || "Rival " + (i + 1))}</b><span class="mrc">${c ? esc(c.name) : "No sé qué juega"}</span>${k >= 2 ? `<i class="mrx" title="${k} rivales juegan esta comp">×${k}</i>` : ""}</div>
+      ${us.length ? `<div class="mru">${us.map(u => cara(u, (c.carries || []).includes(u) ? "ca" : "")).join("")}</div>` : `<div class="mrv">${Object.keys(r.syn).slice(0, 5).map(t => `<span class="mini">${iconoRasgo(t)}${esc(t)} ${r.syn[t]}</span>`).join("")}</div>`}</div>
+    </div>`;
+  }).join("");
+  const rm = rasgosMesa();
+  return `<div class="sub mesah">Lo que se juega en la mesa <span class="dim">· ${n} rival${n > 1 ? "es" : ""}</span></div><div class="mrivs">${filas}</div>`
+    + (rm.length ? `<div class="msinA">${rm.map(([t, k]) => `<span class="${k >= 3 ? "malo" : ""}" title="${k} rivales juegan ${esc(t)}">${iconoRasgo(t)}<em>${esc(t)}</em><b>${k}</b></span>`).join("")}</div>` : "");
+}
+// "Te conviene ir por" (26/12): eligió el diseño 12 de 12 (arte del carry de fondo + comp entera abajo)
+function htmlAlt(ops) {
+  const libC = l => l >= 0.85 ? "bueno" : l >= 0.65 ? "medio" : "malo";
+  const quien = d => d ? `<b class="medio">La juega 1</b>` : `<b class="bueno">Libre</b>`;
+  const arte = n => `arte/${key(pretty(n))}.png`;
+  const tb = c => `<i class="rtier" style="--tc:${TIER_COL[c.tier] || "var(--s)"}">${esc(c.tier === "T" ? "–" : c.tier)}</i>`;
+  const car = c => (c.carries && c.carries.length ? c.carries : c.units).slice(0, 3);
+  const cara = (n, cls = "") => `<span class="rcar ${cls}" style="--cc:var(--c${cost(n)})" data-tip="${esc(pretty(n))}"><img src="${esc(icono(n))}" alt=""></span>`;
+  const barra = l => `<span class="rbar ${libC(l)}"><i style="width:${Math.round(l * 100)}%"></i></span>`;
+  const pl = c => esc(planDe(c)?.et || "");
+  const ownT = (c, own) => own ? ` · tenés ${own}/${c.units.length}` : "";
+  const W = (cls, inner) => `<div class="rv rv12 ${cls}">${inner}</div>`;
+  return W("", ops.map(({ c, d, lib, own }) => `<div class="ri" data-comp="${esc(c.name)}">
+      <img class="rart" src="${esc(arte(car(c)[0]))}" alt="" onerror="this.remove()"><div class="rsh"></div>
+      <div class="rtop">${tb(c)}<b>${esc(c.name)}</b><span class="rst">${quien(d)}<em class="${libC(lib)}">${pct0(lib)} libres</em><em>${pl(c)}</em></span></div>
+      <div class="rcs todo">${c.units.map(n => cara(n, (c.carries || []).includes(n) ? "ca" : "")).join("")}</div></div>`).join(""));
 }
 function dibujarRivales(list, fija) { const el = $("rivP"); if (!el) return; el.innerHTML = htmlRivales(list, fija); }
 
@@ -1944,7 +2136,6 @@ $("aj").onclick = () => { $("ajustes").hidden = !$("ajustes").hidden; $("aj").cl
 document.querySelectorAll("[data-cal]").forEach(b => b.onclick = async () => {
   if (!api()) return; const t = b.textContent; b.textContent = "…"; await api().calibrar(b.dataset.cal); b.textContent = t;
 });
-$("upd").onclick = async () => { if (api()) await api().actualizar_datos(); };
 // "Nueva partida": borra TODO lo de la partida anterior. El panel de sinergias puede seguir mostrando el tablero viejo
 // (pantalla final, otro game que ya arrancó): esas lecturas se ignoran hasta que el panel cambie de verdad.
 function nuevaPartida() {
@@ -1970,7 +2161,7 @@ function simularRivales() {
   const paso = () => { if (!S.explorando || i >= elegidas.length) return;
     const c = elegidas[i++], syn = {};
     for (const u of c.units.slice(0, 7 + (i % 2))) for (const t of traitsOf(u)) if (t !== "Collab") syn[t] = (syn[t] || 0) + 1;
-    window.onRival(syn); setTimeout(paso, 1200); };
+    window.onRival(syn, ["Juan", "Sofi", "elTanque", "Nashe99", "Mati", "Luli", "Pepe"][i - 1]); setTimeout(paso, 1200); };
   setTimeout(paso, 800);
 }
 let demo = null;
@@ -2038,6 +2229,9 @@ render();
       const tengo = r.length === 2 && (r[0] === r[1] ? (S.comp[r[0]] || 0) >= 2 : (S.comp[r[0]] || 0) >= 1 && (S.comp[r[1]] || 0) >= 1);
       return `<div class="fc${tengo ? " si" : ""}">${itIc(k)}<span class="nm">${esc(itNom(k))}</span><span class="rcp">${r.map(x => itIc(x)).join('<span class="mas">+</span>')}</span></div>`; }).join("");
     const alt = itemsAlt(n, c, its, 3).filter(([k]) => !X.unico?.[k]);
+    // 21/12: la misma comp en otra página le arma otra cosa: se muestra con el logo de esa página
+    const otras = (c?.alt?.[pretty(n)] || []).filter(([, l]) => [...l].sort().join() !== [...its].sort().join());
+    const filaO = otras.length ? `<div class="altb otb">Otras builds en esta comp:${otras.map(([f, l]) => `<span title="${esc(f)}"><img class="srci" src="fuentes/${key(f)}.png" alt="">${l.map(k => itIc(k)).join("")}</span>`).join("")}</div>` : "";
     // 12/12: artefactos / ítems de apoyo / pergaminos que le sirven (aunque se usen poco): los que arma en OP.GG (con %) y
     // los artefactos donde está entre los que más los llevan. Van aparte, con borde de otro color (no se arman: salen de yunques)
     const g0 = window.CAMP?.c?.[pretty(n)], uni = new Map();
@@ -2045,7 +2239,7 @@ render();
     for (const [k, qs] of Object.entries(X.unicoUsan || {})) if (qs.includes(pretty(n)) && !uni.has(k)) uni.set(k, 0);
     const unis = [...uni].sort((a, b) => b[1] - a[1]).slice(0, 6);
     const filaU = unis.length ? `<div class="unib"><span class="unil">Artefactos que le sirven:</span>${unis.map(([k, u]) => `<span>${itIc(k, "ic uni")}${u >= 0.005 ? Math.round(u * 100) + "%" : ""}</span>`).join("")}</div>` : "";
-    return `<div class="hc"><img class="ic big" src="${esc(icono(n))}" alt=""><div class="hn"><b>${esc(n)}</b><span class="rasb">${traitsOf(n).filter(t => t !== "Collab").map(t => `<span>${iconoRasgo(t)}${esc(t)}</span>`).join("")}</span></div><span class="rolb">${carry ? "carry" : { frente: "tanque", atras: "carry", medio: "apoyo" }[rol(n, c)]}</span></div>${filas}`
+    return `<div class="hc"><img class="ic big" src="${esc(icono(n))}" alt=""><div class="hn"><b>${esc(n)}</b><span class="rasb">${traitsOf(n).filter(t => t !== "Collab").map(t => `<span>${iconoRasgo(t)}${esc(t)}</span>`).join("")}</span></div><span class="rolb">${carry ? "carry" : { frente: "tanque", atras: "carry", medio: "apoyo" }[rol(n, c)]}</span></div>${filas}` + filaO
       + (alt.length ? `<div class="altb">También arma:${alt.map(([k, u]) => `<span>${itIc(k)}${Math.round(u * 100)}%</span>`).join("")}</div>` : "") + filaU
       + ((g => g?.n ? `<div class="glb">En todas las partidas: pos. <b>${g.avg.toFixed(2)}</b> · top 4 <b>${Math.round(g.top4 * 100)}%</b> · ${g.n.toLocaleString("es-AR")}</div>` : "")(window.CAMP?.c?.[pretty(n)]));
   };
@@ -2091,6 +2285,37 @@ document.addEventListener("input", e => { if (e.target.id !== "bq2") return;
   for (const r of document.querySelectorAll("#pbody .brow")) r.hidden = !q.every(w => r.dataset.s.includes(w));
   for (const g of document.querySelectorAll("#pbody .bgr")) g.hidden = !g.querySelector(".brow:not([hidden])"); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("bldv").hidden) abrirBuilds(false); });
+// ---------- Updates (19/12): cambios del parche y de las builds, de ui/updates.js (el más nuevo primero) ----------
+function htmlUpdates() {
+  const U = window.UPDATES || [];
+  if (!U.length) return `<div class="hint">Todavía no hay updates.</div>`;
+  const cara = n => `<img class="t" src="${icono(n)}" alt="" style="width:22px;height:22px;border-radius:4px" onerror="this.style.visibility='hidden'">`;
+  const flecha = d => `<span class="ar ${d}">${{ up: "▲", down: "▼", mix: "◆" }[d] || "·"}</span>`;
+  const fila = (d, nombre, txt, img = "") => `<div class="upf">${flecha(d)}${img}<span class="nm">${esc(nombre)}</span><em>${esc(txt)}</em></div>`;
+  const lista = (tit, L, f) => L && L.length ? `<h4>${tit}</h4><div class="upl">${L.map(f).join("")}</div>` : "";
+  return U.map(u => { const m = u.meta || {};
+    const tier = t => `<span class="tr">${esc(t)}</span>`;
+    const comps = [
+      ...(m.nuevas || []).map(([n, t]) => fila("up", n, "", "") .replace("</em>", `nueva ${tier(t)}</em>`)),
+      ...(m.salen || []).map(([n, t]) => fila("down", n, "").replace("</em>", `ya no está ${tier(t)}</em>`)),
+      ...(m.tier || []).map(([n, a, b]) => fila("OP S A B C D".indexOf(b) < "OP S A B C D".indexOf(a) ? "up" : "down", n, "").replace("</em>", `${tier(a)} → ${tier(b)}</em>`)),
+      ...(m.unidades || []).map(([n, ent, sal]) => fila("mix", n, [ent.length ? "entran " + ent.join(", ") : "", sal.length ? "salen " + sal.join(", ") : ""].filter(Boolean).join(" · ")))];
+    const builds = (m.builds || []).map(([comp, n, a, b]) => `<div class="upf">${cara(n)}<span class="nm">${esc(n)}</span><em>${esc(comp)}</em>
+      <span class="bld" style="margin-left:auto"><span class="viejo">${a.map(k => itIc(k, "")).join("")}</span><span class="fl">→</span>${b.map(k => itIc(k, "")).join("")}</span></div>`);
+    return `<div class="upe"><div class="upt"><b>${esc(u.titulo || "Parche " + u.parche)}</b><span>${esc(u.fecha || "")}</span></div>
+      ${u.resumen ? `<p class="upr">${esc(u.resumen)}</p>` : ""}
+      ${lista("Sinergias", u.rasgos, ([d, n, t]) => fila(d, n, t, `<span style="display:inline-flex;width:16px;height:16px">${iconoRasgo(n)}</span>`))}
+      ${lista("Campeones", u.campeones, ([d, n, t]) => fila(d, n, t, cara(n)))}
+      ${lista("Ítems", u.items, ([d, n, t]) => fila(d, n, t))}
+      ${comps.length ? `<h4>Comps</h4><div class="upl">${comps.join("")}</div>` : ""}
+      ${builds.length ? `<h4>Builds que cambiaron</h4><div class="upl">${builds.join("")}</div>` : ""}
+      ${u.app && u.app.length ? `<h4>En la app</h4><ul class="upapp">${u.app.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    </div>`; }).join("");
+}
+function abrirUpdates(si) { $("updv").hidden = !si; if (si) $("updl").innerHTML = htmlUpdates(); }
+$("updb").onclick = () => abrirUpdates(true);
+$("updx").onclick = () => abrirUpdates(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("updv").hidden) abrirUpdates(false); });
 document.addEventListener("click", e => { if (e.target.closest("[data-bldall]")) { e.preventDefault(); abrirBuilds(true); } });
 // easter egg: tocar la foto del logo hace un sonido. Si hay ui/sonido.mp3 (o .wav / .ogg) usa ese; si no, una melodía chiquita
 (function () {

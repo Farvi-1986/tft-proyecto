@@ -1,0 +1,29 @@
+S+|Clásica Jhin|Fast 8|Difícil|Jhin,Vladimir,Thresh,Nasus,Lucian,K'Sante,Galio,Mel,Smeech|Jhin
+S|Coloso Ashe|Slow roll|Fácil|Ashe,Lulu,Annie,Ziggs,Taric,Syndra,Zac,Yorick,Vi|Ashe
+S|Golpeveloz Kayle|Fast 8|Difícil|Kayle,Mel,Yorick,Olaf,Swain,Galio,Bardo,Locke,Smeech|Kayle
+S|Pentakill Kayle|Fast 8|Difícil|Kayle,Mordekaiser,Yorick,Olaf,Gnar,Karthus,Viego,Swain,Locke|Kayle
+A|Tirodiestro Illbeats Draven & Kai'Sa|Slow roll|Fácil|Draven,Kai'Sa,Braum,Olaf,Illaoi,Swain,Yuumi,Vayne,Twisted Fate|Draven,Kai'Sa
+A|Tirodiestro Vayne|Fast 8|Difícil|Vayne,Graves,Zac,Taric,Olaf,Gnar,Yorick,Twisted Fate,Pyke|Vayne
+A|Renegado Evelynn|Slow roll|Fácil|Evelynn,Qiyana,Gragas,Kennen,K'Sante,Ekko,Graves,Aurora,Akali|Evelynn
+A|Jazz Jinx|Fast 8|Difícil|Jinx,Yuumi,Shyvana,Lucian,Annie,Galio,Braum,Mel,Smeech|Jinx
+A|Prodigio Malzahar|Slow roll|Fácil|Malzahar,Alune,Amumu,Neeko,Lux,Ekko,Braum,Leona,Baron Nashor|Malzahar
+A|Pop playero Taliyah|Fast 8|Difícil|Taliyah,Graves,Yuumi,Zoe,Taric,Renekton,Illaoi,Zac,Pyke|Taliyah
+B|Hyperpop Ziggs|Hyper roll|Fácil|Ziggs,Seraphine,Teemo,Kobuko,Tristana,Lulu,Swain,Garen,Nidalee|Ziggs
+B|Guardaespaldas Jax|Slow roll|Fácil|Jax,Seraphine,Nasus,Lillia,Kennen,K'Sante,Leona,Vi,Zeri|Jax
+B|Jazz Ahri|Estándar|Media|Ahri,Yuumi,Garen,Lucian,Illaoi,K'Sante,Galio,Leona,Smeech|Ahri
+B|Pentakill Mordekaiser|Fast 8|Difícil|Mordekaiser,Mel,Yorick,Olaf,Karthus,Viego,Garen,Rell,Nidalee|Mordekaiser
+B|Verdugo Viego|Slow roll|Fácil|Viego,Briar,Yasuo,Kayn,Katarina,Camille,Amumu,Yone,Garen|Viego
+B|Ionic Spark Jinx|Fast 8|Difícil|Jinx,Gwen,Shyvana,Elise,Annie,Tibbers,Leona,Aurora,Miss Fortune|Jinx
+B|Coreógrafo Ahri & Alune|Estándar|Media|Ahri,Alune,Garen,Viego,Malzahar,K'Sante,Yone,Leona,Dr. Mundo|Ahri,Alune
+C|Gu Feng Xayah|Fast 8|Difícil|Xayah,Lee Sin,Janna,K'Sante,Leona,Alune,Wukong,Miss Fortune,Dr. Mundo|Xayah
+C|Rock Aurora|Estándar|Media|Aurora,Mel,Locke,Swain,Galio,Bardo,Alistar,Rell,Pyke|Aurora
+C|Tirodiestro Coloso Draven & Kai'Sa|Slow roll|Fácil|Draven,Kai'Sa,Braum,Olaf,Gnar,Gragas,Amumu,Yorick,Twisted Fate|Draven,Kai'Sa
+C|HEARTSTEEL Aphelios & Alune|Fast 8|Difícil|Aphelios,Alune,Nidalee,K'Sante,Leona,Garen,Twisted Fate,Rell,Dr. Mundo|Aphelios,Alune
+C|Pop playero Graves|Estándar|Media|Graves,Ashe,Taliyah,Taric,Zoe,Renekton,Swain,Syndra,Zac|Graves
+C|Rock Vayne|Estándar|Media|Vayne,Pyke,Locke,Varus,Olaf,Camille,Swain,Yorick,Twisted Fate|Vayne
+C|True Damage Yasuo|Slow roll|Fácil|Yasuo,Senna,Akali,Kennen,Qiyana,Ekko,Amumu,Yone,Xayah|Yasuo
+C|HEARTSTEEL Aphelios & Yone|Estándar|Media|Aphelios,Yone,Alune,Sett,Kayn,Ezreal,K'Sante,Leona,Dr. Mundo|Aphelios,Yone
+D|Coreógrafo Ahri & Mel|Fast 8|Difícil|Ahri,Mel,Garen,Swain,K'Sante,Galio,Leona,Nidalee,Dr. Mundo|Ahri,Mel
+D|Coloso Karthus|Slow roll|Fácil|Karthus,Zac,Olaf,Taric,Gragas,Annie,Braum,Yorick,Vi|Karthus
+D|Golpeveloz Zeri|Fast 8|Difícil|Zeri,Vi,Dr. Mundo,Jax,Gragas,Galio,Bardo,Leona,Nunu & Willump|Zeri
+D|K/DA Seraphine|Slow roll|Fácil|Seraphine,Neeko,Evelynn,Lillia,Gragas,Ekko,Kai'Sa,Leona,Akali|Seraphine

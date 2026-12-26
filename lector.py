@@ -51,6 +51,8 @@ class Motor:
         try:
             from rapidocr import RapidOCR
             _ocr_liviano()
+            import logging
+            logging.getLogger("RapidOCR").setLevel(logging.ERROR)  # avisaba en la consola en cada lectura vacía
             self.nueva = True
             # sin esto agranda la imagen a 736 px de alto y tarda 5 veces más
             self.ocr = RapidOCR(params={"Det.limit_type": "max", "Det.limit_side_len": 1700})
@@ -256,6 +258,12 @@ class LectorTienda:
             nombres.append(n if sc >= 0.72 else None)
         return nombres
 
+    def franja(self, img):
+        """La tira de los nombres: lo único que mira leer_rapido (los dibujos de las cartas se mueven y no importan)."""
+        if not self.plano_valido(img):
+            return img
+        return img.crop((0, int(self.plano["y0"]), img.size[0], int(self.plano["y1"])))
+
     def leer(self, img):
         if self.plano_valido(img):
             return self.leer_rapido(img)
@@ -409,6 +417,27 @@ class LectorOro:
         return nums[0] if len(nums) == 1 else None
 
 
+class LectorNivel:
+    """Tu nivel ("Nv. 4" abajo a la izquierda, arriba de Comprar XP). 25/12: con eso la Progresión de la Guía se pone sola
+    en tu nivel. Probado en vivo: lee "Nv.4"."""
+    X0, X1, Y0, Y1 = 0.09, 0.15, 0.81, 0.85
+
+    def __init__(self):
+        self.ocr = Motor.get()
+
+    zona = classmethod(LectorOro.zona.__func__)
+
+    def leer(self, img):
+        from PIL import Image
+        w, h = img.size
+        img = img.convert("RGB").resize((w * 3, h * 3), Image.LANCZOS)
+        for _c, t, _ in self.ocr(np.asarray(img)):
+            m = re.search(r"[Nn][vV]\W*(\d{1,2})", re.sub(r"\s", "", t))
+            if m and 1 <= int(m.group(1)) <= 10:
+                return int(m.group(1))
+        return None
+
+
 class Estabilizador:
     """Solo le cree a una lectura si sale igual dos veces seguidas (evita parpadeos)."""
 
@@ -518,30 +547,40 @@ class DetectorCompras:
 
 class LectorTablero:
     """Dónde están tus unidades: busca las barritas VERDES de vida (las tuyas; las enemigas son rojas).
-    La zona calibrada son tus 4 filas de hexágonos (borde izquierdo a derecho, fila de adelante a la de atrás).
-    Se mira también un poco más arriba (las barritas flotan sobre la cabeza) y más abajo (la banca).
-    No sabe QUIÉN es cada uno: solo qué casilleros están ocupados."""
+    No sabe QUIÉN es cada uno: solo qué casilleros están ocupados.
+    (25/12) La geometría sale de la VENTANA DEL JUEGO (medida en una partida real con fichas en las esquinas
+    adelante-izquierda y atrás-derecha), no del rectángulo calibrado: el calibrado solía agarrar parte del lado del rival
+    y corría las filas. Las barritas de la fila de adelante quedan al 33,6 % del alto, cada fila 6,9 % más abajo; las
+    filas de atrás son más anchas (perspectiva) y las impares (1 y 3, contando desde adelante) van corridas medio
+    hexágono a la derecha. La barrita de la Leyenda (el muñequito) es más ancha y tiene el nivel al costado: no cuenta."""
 
     FILAS, COLS = 4, 7
+    Y0, DY = 0.3356, 0.0686        # barrita de la fila de adelante / distancia entre filas (fracción del alto)
+    CX, W0, DW = 0.4667, 0.0667, 0.00465   # centro del tablero, ancho de un hexágono adelante y cuánto crece por fila
+    BY, BX0, BDX = 0.638, 0.1854, 0.0694   # banca: altura de las barritas, centro del casillero 0, paso
 
     def __init__(self, zona):
         self.z = zona
-        self.hexh = zona["height"] / 3.25          # alto de un hexágono (las filas se pisan 1/4)
-        self.paso = self.hexh * 0.75               # distancia entre filas
-        self.hexw = zona["width"] / 7.5            # 7 por fila + medio por las filas corridas
-        self.arriba = round(self.paso * 1.6)        # margen para ver las barritas de la fila de adelante
-        self.abajo = round(self.paso * 2.2)         # la banca
+        j = zona.get("juego")
+        if j:
+            jx, jy, jw, jh = j
+        else:  # zona vieja sin "juego": se supone que el rectángulo es más o menos la ventana
+            jx, jy, jw, jh = zona["left"], zona["top"], zona["width"], zona["height"]
+        self.j = (jx, jy, jw, jh)
+        self.cap = {"left": round(jx + jw * 0.10), "top": round(jy + jh * 0.27),
+                    "width": round(jw * 0.78), "height": round(jh * 0.42)}
+        self.hexw = jw * self.W0
 
     def zona_captura(self):
-        z = self.z
-        return {"left": z["left"], "top": z["top"] - self.arriba, "width": z["width"],
-                "height": z["height"] + self.arriba + self.abajo}
+        return dict(self.cap)
 
     def barras(self, img):
-        a = np.asarray(img.convert("RGB")).astype(np.int16)
+        a = np.asarray(img.convert("RGB"))
         R, G, B = a[..., 0], a[..., 1], a[..., 2]
-        m = (G > 140) & (G - R > 60) & (G - B > 60)
-        wmin, wmax = self.hexw * 0.28, self.hexw * 0.65   # una barrita de campeón (las invocaciones son más anchas)
+        g = G - 60                                  # (donde G > 140 no da vuelta: se puede en 8 bits, 5 veces más rápido)
+        m = (G > 140) & (R < g) & (B < g)
+        jw = self.j[2]
+        wmin, wmax = jw * 0.025, jw * 0.047         # barrita de campeón ~52 px en 1440; la de la Leyenda ~85
         tramos = []
         for y in np.nonzero(m.any(axis=1))[0]:
             fila = np.concatenate(([0], m[y].astype(np.int8), [0]))
@@ -561,15 +600,20 @@ class LectorTablero:
 
     def leer(self, img):
         """-> {"t": casilleros del tablero (0-27, fila 0 = adelante), "b": casilleros de la banca (0-8)}"""
+        jx, jy, jw, jh = self.j
+        ox, oy = self.cap["left"] - jx, self.cap["top"] - jy
         tab, banca = set(), set()
-        fondo = self.arriba + self.z["height"]
         for y0, x0, x1, _ in self.barras(img):
-            x = x0 + (x1 - x0) * 0.4                 # la barrita arranca un poco a la izquierda del campeón
-            pie = y0 + self.paso * 1.3 - self.arriba  # pies del campeón, medido desde arriba de la zona
-            fila = round((pie - self.hexh / 2) / self.paso)
-            if 0 <= fila < self.FILAS:
-                col = int((x - (fila % 2) * self.hexw / 2) // self.hexw)
-                tab.add(fila * self.COLS + min(self.COLS - 1, max(0, col)))
-            elif y0 > fondo - self.paso * 0.6:
-                banca.add(min(8, max(0, int(x // (self.z["width"] / 9)))))
+            x, y = (ox + (x0 + x1) / 2) / jw, (oy + y0) / jh   # centro de la barrita, en fracción de la ventana
+            if abs(y - self.BY) < 0.03:
+                banca.add(min(8, max(0, round((x - self.BX0) / self.BDX))))
+                continue
+            f = (y - self.Y0) / self.DY
+            fila = round(f)
+            if not (0 <= fila < self.FILAS) or abs(f - fila) > 0.45:
+                continue
+            w = self.W0 + fila * self.DW
+            col = round((x - self.CX - (fila % 2) * w / 2) / w) + 3
+            if 0 <= col < self.COLS:
+                tab.add(fila * self.COLS + col)
         return {"t": sorted(tab), "b": sorted(banca)}

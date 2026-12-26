@@ -56,8 +56,8 @@ def parse(html):
         if found[0] is None and '"initialDetail"' in rows[k]: walk(row(k))
     return found[0], R
 
-def una(i):
-    h = pedir(f"{BASE}?deckId={i}&region=global&tier=ALL&window=72")
+def una(i, q):
+    h = pedir(f"{BASE}?deckId={i}&{q}" + ("&heroAugment=1" if i in heroicas else ""))
     f, R = parse(h)
     d = R(f["data"]); g = R(d.get("guide")) or {}; c = R(d["comp"])
     un = lambda u: (R(u) or {}).get("name")
@@ -74,25 +74,40 @@ def una(i):
     pos = [[un(R(p).get("unit")), R(p).get("cell")] for p in (R((R(g.get("positioning")) or {}).get("units")) or [])]
     ip = []
     for p in R(g.get("itemPriority")) or []:
-        p = R(p); ip.append({"u": un(p.get("unit")), "dep": p.get("dependency"), "n": p.get("count"), "core": items(p.get("core")), "imp": items(p.get("important")), "opt": items(p.get("optional"))})
+        p = R(p); ip.append({"u": un(p.get("unit")), "dep": p.get("dependency"), "n": p.get("count"), "core": items(p.get("core")), "imp": items(p.get("important")), "opt": items(p.get("optional")), "art": items(p.get("artifact"))})
     dstar = [[un(R(p).get("unit")), R(p).get("targetStar"), R(p).get("dependency")] for p in (R((R(g.get("dependencies")) or {}).get("stars")) or [])]
     sit = [[(R(R(s).get("unit")) or {}).get("name"), R(s).get("share"), R(s).get("count"), R(s).get("avgPlacement")] for s in (R(g.get("situationalUnits")) or [])]
-    return {"id": i, "name": c.get("name"), "level": c.get("level"), "isReroll": c.get("isReroll"), "difficulty": c.get("difficulty"), "tier": st.get("tier"),
+    return {"id": i, "hero": i in heroicas, "name": c.get("name"), "level": c.get("level"), "isReroll": c.get("isReroll"), "difficulty": c.get("difficulty"), "tier": st.get("tier"),
             "units": units, "pos": pos, "st": {"avg": st.get("avgPlacement"), "top4": st.get("top4Rate"), "win": st.get("winRate"), "pick": st.get("pickRate"), "n": st.get("count")},
             "ip": ip, "dstar": dstar, "sit": sit}
 
-lista = pedir(BASE)
+# 21/12: la página esconde las comps de AUMENTO HEROICO (Guardaespaldas Lillia, Ionic Spark Annie…) si no se tilda
+# "Aumentos heroicos" (heroAugment=1), y cada filtro de rango / días lista alguna distinta: se juntan todas.
+# FILTRO = el que mira el usuario en la página (Plata, 3 días; captura del 21/12): así los tiers coinciden con lo que ve.
+# Otros: ALL, GOLD, GOLD%2B, PLATINUM%2B, DIAMOND%2B, MASTER%2B. Las que no están en ese filtro se piden con el suyo.
+FILTRO = "region=global&tier=SILVER&window=72"
+IDS = lambda h: list(dict.fromkeys(re.findall(r"deckId=([0-9a-f]{32})", h)))
+lista = pedir(f"{BASE}?{FILTRO}")
 ver = re.search(r"parche (\d+\.\d+\w?)", lista)
-ids = list(dict.fromkeys(re.findall(r"deckId=([0-9a-f]{32})", lista)))
-print("parche", ver and ver.group(1), "-", len(ids), "comps")
+VISTAS = [f"region=global&tier={t}&window={w}" for t in ("SILVER", "PLATINUM%2B", "ALL", "DIAMOND%2B", "MASTER%2B") for w in (72, 24)]
+with ThreadPoolExecutor(8) as ex:
+    con = [IDS(h) for h in ex.map(lambda q: pedir(f"{BASE}?{q}&heroAugment=1"), VISTAS)]
+    sin = [IDS(h) for h in ex.map(lambda q: pedir(f"{BASE}?{q}"), VISTAS)]
+normales = set(IDS(lista)).union(*sin)
+ids = list(dict.fromkeys(IDS(lista) + [i for l in con + sin for i in l]))
+heroicas = set(ids) - normales
+donde = {}
+for q, a, b in zip(VISTAS, con, sin):
+    for i in a + b: donde.setdefault(i, q)
+print("parche", ver and ver.group(1), "-", len(ids), "comps;", len(heroicas), "de aumento heroico")
 out, errs = [], []
 def seguro(i):
     for intento in range(3):
-        try: return una(i)
+        try: return una(i, donde.get(i, FILTRO) if intento else FILTRO)
         except Exception as e:
-            err = e; time.sleep(1.5)
+            err = e; time.sleep(0.5)
     errs.append(f"{i}: {err}")
-with ThreadPoolExecutor(4) as ex:
+with ThreadPoolExecutor(8) as ex:
     for r in ex.map(seguro, ids):
         if r: out.append(r)
 json.dump(json.dumps(out, ensure_ascii=False), open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False)

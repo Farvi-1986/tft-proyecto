@@ -201,8 +201,7 @@ window.DATOS = {
    "t": [
     "Guardaespaldas",
     "Sinfonía"
-   ],
-   "u": "Objetos en un campeón Sinfonía"
+   ]
   },
   "Qiyana": {
    "c": 2,
@@ -216,8 +215,7 @@ window.DATOS = {
    "t": [
     "Choreographer",
     "Sinfonía"
-   ],
-   "u": "Objetos en un Sinfonía o Choreographer"
+   ]
   },
   "Renekton": {
    "c": 2,
@@ -305,8 +303,7 @@ window.DATOS = {
    "t": [
     "Vocalista",
     "Jazz"
-   ],
-   "u": "Rasgos Guardaespaldas/Coloso/Vocalista activos, nivel 7"
+   ]
   },
   "K'Sante": {
    "c": 3,
@@ -349,8 +346,7 @@ window.DATOS = {
    "t": [
     "Choreographer",
     "Pop Playero"
-   ],
-   "u": "Niveles de estrella de Pop Playero o Choreographer"
+   ]
   },
   "Tibbers": {
    "c": 3,

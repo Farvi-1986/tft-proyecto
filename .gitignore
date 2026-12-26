@@ -14,3 +14,4 @@ _armar_tmp.bat
 data/ventana/
 .vscode/
 data/opgg_dump.json
+preferencias.json

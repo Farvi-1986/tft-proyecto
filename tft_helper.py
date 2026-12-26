@@ -126,6 +126,57 @@ def _ventana_juego():
         return None
 
 
+def se_ve(z):
+    """¿Se ve el juego en esa zona, o hay otra ventana tapándolo? (21/12: con el TFT detrás del navegador el OCR leía la
+    otra ventana sin parar: 1 núcleo entero para nada, y podía leer cualquier cosa.) Solo pregunta a Windows qué ventana
+    hay en 5 puntos; alcanza con que 3 sean del TFT (la ventanita del helper puede pisar una punta)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        if _tft_adelante(u):
+            return True
+        u.WindowFromPoint.argtypes, u.WindowFromPoint.restype = [wintypes.POINT], wintypes.HWND
+        u.GetAncestor.argtypes, u.GetAncestor.restype = [wintypes.HWND, wintypes.UINT], wintypes.HWND
+        n = 0
+        for fx, fy in ((.5, .5), (.15, .2), (.85, .2), (.15, .8), (.85, .8)):
+            h = u.GetAncestor(u.WindowFromPoint(wintypes.POINT(int(z["left"] + z["width"] * fx), int(z["top"] + z["height"] * fy))), 2)
+            t, c = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(64)
+            u.GetWindowTextW(h, t, 64)
+            u.GetClassNameW(h, c, 64)
+            n += t.value.strip() == "TFT" and c.value == "UnrealWindow"
+        return n >= 3
+    except Exception:
+        return True
+
+
+def mouse_apretado():
+    """¿Está (o estuvo recién) apretado un botón del mouse? Vender arrastrando lo necesita: sin eso no se busca el cartel."""
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        return any([u.GetAsyncKeyState(1) & 0x8001, u.GetAsyncKeyState(2) & 0x8001])
+    except Exception:
+        return True
+
+
+def prioridad_baja():
+    """Primero el juego: Windows le da a la app solo la CPU que al TFT le sobra."""
+    try:
+        import ctypes
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)  # BELOW_NORMAL
+    except Exception:
+        pass
+
+
+def foto_zona(sct, z):
+    from PIL import Image
+    s = sct.grab(z)
+    return Image.frombytes("RGB", s.size, bytes(s.bgra), "raw", "BGRX")
+
+
 def seguir_ventana(z):
     """La zona calibrada, movida (y escalada) si la ventana del juego se movió o cambió de tamaño."""
     if not z or not z.get("juego"):
@@ -354,9 +405,22 @@ class Api:
                 pass
         return leer_config().get(zona) is not None
 
-    def actualizar_datos(self):
-        threading.Thread(target=enviar_datos, args=(self, True), daemon=True).start()
-        return True
+    def leer_prefs(self):
+        """Preferencias personales de la ventana (colores, etc.), guardadas en preferencias.json al lado del programa."""
+        try:
+            with open(os.path.join(BASE, "preferencias.json"), encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def guardar_prefs(self, prefs):
+        try:
+            with open(os.path.join(BASE, "preferencias.json"), "w", encoding="utf-8") as f:
+                json.dump(prefs or {}, f, ensure_ascii=False, indent=1)
+            return True
+        except Exception as e:
+            anotar_error("guardar_prefs")
+            return False
 
     def fijar_arriba(self):
         self._arriba = not self._arriba
@@ -460,6 +524,34 @@ class Registro:
             self.dir = os.path.join(BASE, "registro", time.strftime("partida_%Y%m%d_%H%M%S"))
             os.makedirs(self.dir, exist_ok=True)
             print("registro en:", self.dir)
+            threading.Thread(target=self.limpiar, kwargs={"actual": self.dir}, daemon=True).start()
+
+    @staticmethod
+    def limpiar(dejar=10, actual=None):
+        """Deja solo las últimas `dejar` partidas con contenido (21/12, lo pidió el usuario: registro/ ya pesaba 1,1 GB).
+        Las cortitas (abrir y cerrar la app, < 20 renglones) no cuentan y se borran. Solo toca carpetas partida_AAAAMMDD_HHMMSS."""
+        import re
+        import shutil
+        raiz = os.path.join(BASE, "registro")
+        try:
+            ds = sorted((d for d in os.listdir(raiz) if re.fullmatch(r"partida_\d{8}_\d{6}", d)), reverse=True)
+        except OSError:
+            return
+        def renglones(d):
+            try:
+                with open(os.path.join(raiz, d, "log.txt"), encoding="utf-8", errors="ignore") as f:
+                    return sum(1 for _ in f)
+            except OSError:
+                return 0
+        quedan = 0
+        for d in ds:
+            ruta = os.path.join(raiz, d)
+            if ruta == actual:
+                continue
+            if quedan < dejar and renglones(d) >= 20:
+                quedan += 1
+                continue
+            shutil.rmtree(ruta, ignore_errors=True)
 
     def nueva(self):
         if self.activo:
@@ -511,8 +603,7 @@ def guardar_iconos_rasgos(api, iconos, reg):
 
 
 def bucle_lectura(api):
-    from PIL import Image
-    from lector import LectorTienda, LectorSinergias, LectorTablero, DetectorCompras, Estabilizador, LectorOro, huella, cambio
+    from lector import LectorTienda, LectorSinergias, LectorTablero, DetectorCompras, Estabilizador, LectorOro, LectorNivel, huella, cambio
 
     js(api, "window.onEstado && onEstado('cargando')")
     reg = api._reg = Registro()
@@ -530,7 +621,14 @@ def bucle_lectura(api):
     t_t = t_s = 0  # última lectura de cada zona (se relee igual cada 2 s por las dudas)
     completas = set()  # campeones cuyos rasgos ya leí en esta partida (se leen una sola vez)
     lo, oro, h_o, t_o = None, None, None, 0  # oro (para las ventas con la E)
+    ln, nivel, h_n, t_n = None, None, None, 0  # tu nivel (25/12: la Progresión de la Guía se pone en tu nivel)
     e_visto, oro_e, t_venta = 0.0, None, 0.0  # E apretada: oro de antes; última venta avisada
+    # Cuánto esperar entre lecturas (21/12, "que no chupe recursos"): el panel de sinergias es TRANSPARENTE y con el tablero
+    # moviéndose atrás "cambiaba" siempre → se releía sin parar (1,5 s de CPU cada vez). Si relee y da lo mismo, espera más.
+    esp_s, h_i = 1.5, None
+    iguales_t = 0        # lecturas seguidas de la tienda que dieron lo mismo aunque la imagen "cambió"
+    t_mouse = t_cartel = 0.0
+    prioridad_baja()
     threading.Thread(target=vigilar_tecla_e, daemon=True).start()
     js(api, "window.onEstado && onEstado('listo')")
 
@@ -558,23 +656,35 @@ def bucle_lectura(api):
 
             if lt.plano and not mismo_tam(lt.plano.get("zona"), zona):  # recalibraron: hay que reubicar las cartas
                 lt.plano, h_t = None, None
+            if ventana_juego() and not se_ve(zona):  # el juego está tapado por otra ventana (navegador, escritorio…): no hay nada que leer
+                time.sleep(0.5)
+                continue
+            if mouse_apretado():
+                t_mouse = time.time()
             # ---- tienda: solo se lee si la imagen cambió ----
             try:
-                shot = sct.grab(rect(zona))
-                img_t = Image.frombytes("RGB", shot.size, shot.rgb)
-                h = huella(img_t)
-                leyo = lectura is None or cambio(h, h_t) or time.time() - t_t > 4
+                img_t = foto_zona(sct, rect(zona))
+                h = huella(lt.franja(img_t))
+                pasaron = time.time() - t_t
+                arrastra = time.time() - t_mouse < 1.0
+                # tienda tapada o que "cambia" pero da siempre lo mismo: con mirar 2 veces por segundo alcanza
+                calma = 0.5 if not arrastra and iguales_t >= 3 else 0
+                leyo = lectura is None or (cambio(h, h_t) and pasaron >= calma) or pasaron > 4
                 if leyo:
+                    antes_t = lectura
                     lectura, h_t, t_t = lt.leer(img_t), h, time.time()
+                    iguales_t = iguales_t + 1 if lectura == antes_t else 0
                 # ---- venta: arrastrar una unidad tapa la tienda con un cartel "Vender por N" ----
-                if leyo and lt.plano and not any(lectura):
+                # (se busca el cartel solo si estás arrastrando algo, y cada 3 s por las dudas: es la lectura más cara)
+                if leyo and lt.plano and not any(lectura) and (arrastra or time.time() - t_cartel > 3):
+                    t_cartel = time.time()
                     precio = lt.cartel_venta(img_t)
                     if precio is not None and venta is None:
                         reg.log("cartel de venta, precio:", precio)
                         reg.foto("venta", img_t)
                     if precio is not None:
                         venta = precio
-                elif venta is not None and any(lectura):
+                if venta is not None and any(lectura):
                     # volvió la tienda. El cartel sale cada vez que arrastrás una unidad, aunque solo la muevas:
                     # es venta solo si la soltaste sobre la tienda.
                     ahora = posicion_mouse()
@@ -632,10 +742,9 @@ def bucle_lectura(api):
                 elif e_visto and time.time() - e_visto > 2.5:
                     e_visto, oro_e = 0.0, None  # apretaste E pero el oro no subió: no vendiste nada
                 try:
-                    shot = sct.grab(LectorOro.zona(juego))
-                    img_o = Image.frombytes("RGB", shot.size, shot.rgb)
+                    img_o = foto_zona(sct, LectorOro.zona(juego))
                     h = huella(img_o)
-                    if oro is None or cambio(h, h_o) or time.time() - t_o > 3:
+                    if oro is None or cambio(h, h_o) or time.time() - t_o > 10:
                         lo = lo or LectorOro()
                         h_o, t_o = h, time.time()
                         o = lo.leer(img_o)
@@ -648,15 +757,39 @@ def bucle_lectura(api):
                 except Exception as e:
                     reg.log("error leyendo el oro:", e)
 
+            # ---- tu nivel ("Nv. 4"): cada 2 s, y solo OCR si cambió la imagen ----
+            if juego and time.time() - t_n > 2:
+                t_n = time.time()
+                try:
+                    img_n = foto_zona(sct, LectorNivel.zona(juego))
+                    h = huella(img_n)
+                    if nivel is None or cambio(h, h_n):
+                        ln = ln or LectorNivel()
+                        h_n = h
+                        nv_l = ln.leer(img_n)
+                        if nv_l and nv_l != nivel:
+                            nivel = nv_l
+                            reg.log("nivel:", nv_l)
+                            js(api, f"window.onNivel && onNivel({nv_l})")
+                except Exception as e:
+                    reg.log("error leyendo el nivel:", e)
+
             # ---- panel de sinergias (si está calibrado), también solo si cambió ----
             zs = alargar_panel(seguir_ventana(cfg.get("sinergias")))
             if zs:
                 try:
-                    shot = sct.grab(rect(zs))
-                    img_s = Image.frombytes("RGB", shot.size, shot.rgb)
+                    img_s = foto_zona(sct, rect(zs))
                     h = huella(img_s)
-                    if sin is None or cambio(h, h_s) or time.time() - t_s > 10:
-                        sin, h_s, t_s = ls.leer(img_s), h, time.time()
+                    # la columna de los íconos casi no deja ver el fondo: si cambia ella, entró / salió / subió una sinergia
+                    ico = h[:, int(h.shape[1] * .03):int(h.shape[1] * .2)]
+                    pasaron = time.time() - t_s
+                    if getattr(api, "_explorando", False):
+                        esp_s = 0.5  # recorriendo rivales: rápido
+                    if (sin is None or (cambio(ico, h_i, 8, .06) and pasaron >= 0.6)
+                            or (cambio(h, h_s) and pasaron >= esp_s) or pasaron > 10):
+                        antes_s = sin
+                        sin, h_s, h_i, t_s = ls.leer(img_s), h, ico, time.time()
+                        esp_s = min(4.0, esp_s * 1.6) if sin == antes_s else 1.5
                 except Exception as e:
                     reg.log("error leyendo sinergias:", e)
                     continue
@@ -671,14 +804,13 @@ def bucle_lectura(api):
                         reg.log("sinergias:", sin)
                         js(api, f"window.onSinergias && onSinergias({json.dumps(sin, ensure_ascii=False)})")
 
-            # ---- tablero: qué casilleros están ocupados (barritas verdes de vida), 2 veces por segundo ----
+            # ---- tablero: qué casilleros están ocupados (barritas verdes de vida), 1 vez por segundo ----
             zt = seguir_ventana(cfg.get("tablero"))
-            if zt and time.time() - t_p > 0.5 and not getattr(api, "_explorando", False):  # en otra arena no es tu tablero
+            if zt and time.time() - t_p > 1.0 and not getattr(api, "_explorando", False):  # en otra arena no es tu tablero
                 t_p = time.time()
                 try:
                     lp = LectorTablero(zt)
-                    shot = sct.grab(lp.zona_captura())
-                    pos = lp.leer(Image.frombytes("RGB", shot.size, shot.rgb))
+                    pos = lp.leer(foto_zona(sct, lp.zona_captura()))
                 except Exception as e:
                     reg.log("error leyendo tablero:", e)
                     continue
@@ -796,6 +928,12 @@ def main():
     except Exception:
         pass
     dpi_aware()
+    if not getattr(sys, "frozen", False):  # sin esto Windows la junta con Python en la barra de tareas (el .exe ya es propio)
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TFTeardopolis.App")
+        except Exception:
+            pass
     import webview
 
     api = Api()
@@ -828,7 +966,7 @@ def main():
     import shutil
     for c in ("Cache", "Code Cache", "GPUCache"):
         shutil.rmtree(os.path.join(ventana, "EBWebView", "Default", c), ignore_errors=True)
-    webview.start(arrancar, private_mode=False, storage_path=ventana)
+    webview.start(arrancar, private_mode=False, storage_path=ventana, icon=os.path.join(BASE, "ui", "icon.ico"))
 
 
 if __name__ == "__main__":

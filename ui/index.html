@@ -429,6 +429,7 @@ table.stt{width:100%;border-collapse:collapse;font-size:11px}
 .tierh b{color:var(--tc);font-weight:700}
 .tierh span{color:#5b6470;font-size:10.5px}
 #comps>.tierh:first-child{margin-top:2px}
+#compsT > span{margin-left:6px;font-size:11px;font-weight:500;color:#5b6470}
 #compsT .parche{margin-left:auto;font-size:10px;font-weight:500;color:#5b6470}
 /* progresión por nivel (OP.GG) */
 .nivt{display:flex;gap:2px;justify-content:center;background:#0b141d;border:1px solid #1e2a36;border-radius:4px;padding:3px;margin:4px auto 8px;width:max-content;max-width:100%;flex-wrap:wrap}
@@ -882,6 +883,9 @@ table.odds2{font-size:10.5px;table-layout:fixed}
 /* etiqueta de la fuente (12/12, diseño 1 elegido): logo de la página + nombre en gris */
 .tag.src{display:inline-flex;align-items:center;gap:4px}
 .tag.src .srci{width:12px;height:12px;border-radius:3px;display:block}
+/* comp de aumento heroico + builds de las otras páginas (21/12) */
+.tag.hero{color:#e0b25c;background:rgba(224,178,92,.12)}
+#tipc.b .otb .srci{width:12px;height:12px;border-radius:3px}
 /* chances de la tienda: tocar una columna la marca (12/12) */
 .odds2 [data-odnv]{cursor:pointer}
 .odds2 th[data-odnv]:hover,.odds2 td[data-odnv]:hover{color:#f0e6d2}
@@ -928,7 +932,105 @@ table.odds2{font-size:10.5px;table-layout:fixed}
 .etapa .t.mant .p{outline:2px solid #c8aa6e;outline-offset:1px;filter:none;opacity:1}
 .etapa .t .st{color:#f0c94a}
 .mantn{display:block;margin-top:4px;font-size:11.5px;color:#d9c79c}
+.prebl{display:block;margin-top:4px;font-size:11.5px;color:#e0a868}
 .hx.u.mant .in{box-shadow:0 0 0 2px #c8aa6e}
+
+/* pestaña Updates (19/12) */
+.updv .upe{border-bottom:1px solid #1c2733;padding:4px 0 14px;margin-bottom:10px}
+.updv .upt{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}
+.updv .upt b{font-size:15px;color:#f0e6d2}.updv .upt span{font-size:11px;color:#5b6470}
+.updv .upr{font-size:12px;color:#a8b0ba;margin:0 0 8px;line-height:1.4}
+.updv h4{margin:12px 0 5px;font-size:11px;font-weight:600;color:#c8aa6e;letter-spacing:.04em;text-transform:uppercase}
+.updv .upl{display:flex;flex-direction:column;gap:3px}
+.updv .upf{display:flex;align-items:center;gap:7px;font-size:12px;color:#c3cad2;line-height:1.3}
+.updv .upf .t{flex:none}
+.updv .upf em{font-style:normal;color:#7d8793}
+.updv .upf .nm{color:#e7e0cf;min-width:0}
+.updv .ar{flex:none;width:14px;text-align:center;font-size:11px;font-weight:700}
+.updv .ar.up{color:#5cc27a}.updv .ar.down{color:#d9625b}.updv .ar.mix{color:#c8aa6e}
+.updv .tr{font-size:10.5px;padding:0 5px;border-radius:3px;background:#1a2430;color:#c8aa6e}
+.updv .bld{display:flex;align-items:center;gap:3px}
+.updv .bld img{width:20px;height:20px;border-radius:3px}
+.updv .bld .viejo img{opacity:.4;filter:grayscale(1)}
+.updv .bld .viejo{display:flex;gap:2px}
+.updv .bld .fl{color:#5b6470;margin:0 3px}
+.updv .upapp li{font-size:12px;color:#a8b0ba;margin:2px 0}
+/* 25/12: en la banca (la tenés pero todavía no está en el tablero): a color como antes + iconito de banco */
+.etapa .t.own.banca::after{content:"";position:absolute;right:-1px;bottom:15px;width:15px;height:15px;border-radius:50%;
+  background:#1b2a3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe0f0' stroke-width='2.2' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='3.2' rx='.6'/%3E%3Crect x='3' y='8.8' width='18' height='3.2' rx='.6'/%3E%3Cpath d='M6 12v2.5M18 12v2.5'/%3E%3Crect x='1.5' y='14.5' width='21' height='2.6' rx='.6'/%3E%3Cpath d='M3.5 17.1V21M20.5 17.1V21'/%3E%3C/svg%3E") center/11px no-repeat;
+  box-shadow:0 0 0 1.5px #0d1620;z-index:3}
+.leyb{display:inline-block;width:13px;height:13px;border-radius:50%;margin:0 3px -3px 0;
+  background:#1b2a3a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe0f0' stroke-width='2.2' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='3.2' rx='.6'/%3E%3Crect x='3' y='8.8' width='18' height='3.2' rx='.6'/%3E%3Cpath d='M6 12v2.5M18 12v2.5'/%3E%3Crect x='1.5' y='14.5' width='21' height='2.6' rx='.6'/%3E%3Cpath d='M3.5 17.1V21M20.5 17.1V21'/%3E%3C/svg%3E") center/9px no-repeat}
+/* 25/12: logos de las páginas en una cajita del mismo alto que las otras etiquetas (sueltos parecían corridos) */
+.tags{align-items:center}
+.tags .tag.src{background:rgba(255,255,255,.06);padding:0 6px;gap:5px;align-self:stretch}
+.tags .tag.src .srci{width:14px;height:14px;border-radius:3px}
+/* 25/12: los campeones de cada comp empiezan alineados con el texto (Pos., Media…), no debajo del estandarte del tier */
+.comp > .units{padding-left:35px;gap:3px}
+/* 25/12: al tocar un ítem en "¿A quién le pongo…?", al lado del nombre cómo se arma (= componente + componente) */
+.qih{flex-wrap:wrap}.qih .rcv{gap:4px;margin-left:4px}.qih .rcv .ic{width:20px;height:20px;opacity:1}
+.qih .rcv em{font-style:normal;font-size:11px;color:var(--dim)}.qih .rcv .mas{margin:0 2px;font-size:12px}
+/* botón "?" de Updates al lado de Ajustes (26/12) */
+.icob.ayu{padding:4px}.icob.ayu + .icob{margin-left:4px}
+.icob.ayu i{width:22px;height:22px;border-radius:50%;border:1.8px solid currentColor;display:grid;place-items:center;font:700 13px/1 Inter,sans-serif;font-style:normal}
+/* panel de colores (26/12) */
+.colp{padding:8px 12px 10px;border-bottom:1px solid var(--line);background:#101116;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px}
+.colp .cf{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink)}
+.colp .cf input[type=color]{width:30px;height:24px;padding:0;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer;flex:none}
+.colp .cf input[type=color]::-webkit-color-swatch-wrapper{padding:2px}.colp .cf input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
+.colp .cf span{flex:1;min-width:0}.colp .cf code{font-size:10.5px;color:var(--mute)}
+.colp .cf .cr{background:none;border:0;color:var(--dim);cursor:pointer;font-size:13px;padding:0 2px}.colp .cf .cr:hover{color:var(--ink)}
+.colp .cpie{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-size:11px;color:var(--mute)}
+.colp .cpie button{margin-left:auto}
+
+/* "Te conviene ir por" (26/12): diseño 12 */
+.rv{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.rv .ri{cursor:pointer;position:relative}
+.rv b{color:var(--ink)}
+.rv .bueno{color:#5fd38d}.rv .medio{color:#e0b04a}.rv .malo{color:#e5707a}
+.rcar{width:30px;height:30px;border-radius:6px;overflow:hidden;border:1.5px solid var(--cc,#3a4a5c);flex:none;display:block;background:#0b141d}
+.rcar img{width:100%;height:100%;object-fit:cover;display:block}
+.rcar.big{width:42px;height:42px;border-radius:8px}.rcar.sm{width:22px;height:22px;border-radius:5px;border-width:1px}
+.rcs{display:flex;gap:4px;flex:none}.rcs.enc .rcar{margin-left:-9px;border-radius:50%;box-shadow:0 0 0 2px var(--row)}.rcs.enc .rcar:first-child{margin-left:0}
+.rtx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.rtx b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtx span{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rch{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;flex:none}.rch em{font-style:normal;color:var(--mute)}.rch em.bueno{color:#5fd38d}
+.rbar{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden;width:70px}.rbar i{display:block;height:100%;border-radius:3px;background:currentColor}
+.rtier{font-style:normal;font-weight:800;font-size:10.5px;color:#fff;background:var(--tc);border-radius:3px;padding:1px 5px;flex:none}
+.rdot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;display:inline-block}
+.rv em{font-style:normal}
+/* 12 = arte de fondo de toda la tarjeta, unidades encima abajo */
+.rv12 .ri{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--row2);padding:9px 10px;display:flex;flex-direction:column;gap:8px}
+.rv12 .rart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right 22%;opacity:.5}
+.rv12 .rsh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,21,32,.97) 30%,rgba(10,21,32,.55))}
+.rv12 .rtop{position:relative;display:flex;align-items:center;gap:7px}.rv12 .rtop b{font-size:13.5px}
+.rv12 .rst{margin-left:auto;display:flex;gap:8px;font-size:11px}.rv12 .rst em{color:#c9cdd3}.rv12 .rst em.bueno{color:#5fd38d}
+.rv12 .rcs.todo{position:relative;gap:3px;flex-wrap:wrap}.rv12 .rcs.todo .rcar{width:28px;height:28px}
+.rv12 .rcs.todo .rcar.ca{box-shadow:0 0 0 1.5px #c8aa6e,0 0 6px rgba(200,170,110,.35)}.rv12 .ri:hover{border-color:#c8aa6e}
+/* "Lo que se juega en la mesa" (26/12): una fila por rival, como "Te conviene ir por" (diseño 12) */
+.mcara{width:22px;height:22px;border-radius:50%;overflow:hidden;border:1.5px solid var(--cc,#3a4a5c);flex:none;display:grid;place-items:center;background:#0b141d;font-size:11px;color:var(--mute);font-weight:700}
+.mcara img{width:100%;height:100%;object-fit:cover;display:block}.mcara.g{width:44px;height:44px;border-width:2px}.mcara.chi{width:20px;height:20px}
+.msinA{display:flex;flex-wrap:wrap;gap:5px}.msinA span{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--mute);padding:2px 7px 2px 4px;border-radius:4px;background:rgba(255,255,255,.035)}
+.msinA span b{color:var(--ink)}.msinA span.malo{background:rgba(229,112,122,.1);color:#e5a0a6}.msinA span.malo b{color:#ff8b94}.msinA em{font-style:normal}
+.msinA img,.msinB img,.mesaC img.ri0{width:14px;height:14px}
+/* la mesa = LISTA (lo de los rivales), distinta de las tarjetas con arte de "Te conviene ir por" (lo que te sugiero) */
+.mrivs{display:flex;flex-direction:column;margin:4px 0 8px;border:1px solid var(--line);border-radius:6px;background:rgba(0,0,0,.18)}
+.mriv{display:flex;align-items:center;gap:9px;padding:6px 9px;border-top:1px solid rgba(255,255,255,.045);cursor:pointer;border-left:2px solid transparent}
+.mriv:first-child{border-top:0}.mriv:hover{background:rgba(255,255,255,.03)}
+.mav{width:30px;height:30px;border-radius:50%;overflow:hidden;flex:none;border:1.5px solid var(--cc);display:grid;place-items:center;color:var(--mute);font-weight:700;background:#0b141d}
+.mav img{width:100%;height:100%;object-fit:cover;display:block}
+.mrb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mrt{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px}
+.mrn{color:var(--ink);font-weight:700;white-space:nowrap}.mrc{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mrx{margin-left:auto;font-style:normal;font-weight:800;font-size:10px;color:#fff;background:#b8434c;border-radius:999px;padding:0 6px;flex:none}
+.mru{display:flex;gap:2px;flex-wrap:wrap}.mru .rcar{width:20px;height:20px;border-radius:4px;border-width:1px}
+.mru .rcar.ca{box-shadow:0 0 0 1px #c8aa6e}
+.mrv{display:flex;flex-wrap:wrap;gap:4px}
+.mriv.malo{border-left-color:#e5707a}.mriv.malo .mrc{color:#e5a0a6}.mriv.vos{border-left-color:#c8aa6e}
+.sub.mesah,.sub.convh{display:flex;align-items:center;gap:6px;justify-content:flex-start}.sub.mesah .dim,.sub.convh .dim{margin-left:auto}
+.sub.mesah::before,.sub.convh::before{content:"";width:3px;height:11px;border-radius:2px;background:#e5707a}
+.sub.convh::before{background:#5fd38d}
+.sub.convh{margin-top:12px}
 </style>
 </head>
 <body>
@@ -936,14 +1038,19 @@ table.odds2{font-size:10.5px;table-layout:fixed}
   <div class="top" id="drag">
     <div class="logo"><img src="logo.png" alt=""></div>
     <h1><b class="t1">TFT</b><span class="t2">eardopolis</span> <i id="live" class="live"></i></h1>
-    <button class="icob" id="aj" title="Ajustes: calibrar y actualizar datos" aria-label="Ajustes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 5.64 A9 9 0 1 1 5.64 5.64" fill="none" stroke="currentColor" stroke-width="2.3"/><g fill="currentColor"><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(62)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(92)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(122)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(152)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(208)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(238)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(268)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(298)"/></g><path d="M15.69 7.27 A6 6 0 0 1 14.25 17.56" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M9.75 17.56 A6 6 0 0 1 8.31 7.27" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M13.27 3.02 A2.7 2.7 0 1 1 10.73 3.02" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.95 6.2 L13.05 4.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M10.45 8.3 h3.1 v10.4 l-.9 1.1 h-1.3 l-.9 -1.1 z" fill="currentColor"/><path d="M12 9.6 v8.2" stroke="#06111c" stroke-width=".6"/></svg><span>Ajustes</span></button>
+    <button class="icob ayu" id="updb" title="Updates: cambios del parche y de las builds" aria-label="Updates"><i>?</i></button><button class="icob" id="aj" title="Ajustes: calibrar y actualizar datos" aria-label="Ajustes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 5.64 A9 9 0 1 1 5.64 5.64" fill="none" stroke="currentColor" stroke-width="2.3"/><g fill="currentColor"><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(62)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(92)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(122)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(152)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(208)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(238)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(268)"/><rect x="-1.15" y="-11.7" width="2.3" height="2.6" rx=".35" transform="translate(12 12) rotate(298)"/></g><path d="M15.69 7.27 A6 6 0 0 1 14.25 17.56" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M9.75 17.56 A6 6 0 0 1 8.31 7.27" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M13.27 3.02 A2.7 2.7 0 1 1 10.73 3.02" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M10.95 6.2 L13.05 4.6" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M10.45 8.3 h3.1 v10.4 l-.9 1.1 h-1.3 l-.9 -1.1 z" fill="currentColor"/><path d="M12 9.6 v8.2" stroke="#06111c" stroke-width=".6"/></svg><span>Ajustes</span></button>
   </div>
   <div class="ajustes" id="ajustes" hidden>
     <button class="pill" data-cal="tienda">Calibrar tienda</button>
     <button class="pill" data-cal="sinergias">Calibrar sinergias</button>
     <button class="pill" data-cal="tablero">Calibrar tablero</button>
-    <button class="pill" id="upd">Actualizar datos</button>
     <button class="pill" id="clr" title="Borra todo lo de la partida anterior">Nueva partida</button>
+    <button class="pill" id="colb" title="Elegir los colores de la app">Colores</button>
+  </div>
+  <div class="colp" id="colp" hidden></div>
+  <div class="bldv updv" id="updv" hidden>
+    <div class="bldh"><b>Updates</b><span class="dim">cambios del parche y de las builds</span><button id="updx" title="Cerrar (Esc)">×</button></div>
+    <div class="bldl" id="updl"></div>
   </div>
   <div class="bldv" id="bldv" hidden>
     <div class="bldh"><b>Builds</b><span class="dim">pasá el mouse por un campeón</span><button id="bldx" title="Cerrar (Esc)">×</button></div>
@@ -990,6 +1097,8 @@ table.odds2{font-size:10.5px;table-layout:fixed}
 <script src="opgg.js"></script>
 <script src="campeones.js"></script>
 <script src="progresion.js"></script>
+<script src="updates.js"></script>
 <script src="app.js"></script>
+<script src="colores.js"></script>
 </body>
 </html>

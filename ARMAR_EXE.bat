@@ -1,7 +1,7 @@
 @echo off
 rem Arma dist\TFTeardopolis.zip para pasarle a otro (no lleva tu config.json ni tus registros).
 cd /d "%~dp0"
-.venv\Scripts\python -m PyInstaller --noconfirm --onedir --windowed --name TFTeardopolis --icon "%~dp0ui\icon.png" --collect-all rapidocr --hidden-import lector --hidden-import datos_juego --workpath build --specpath build --distpath dist tft_helper.py || (echo Fallo PyInstaller & pause & exit /b)
+.venv\Scripts\python -m PyInstaller --noconfirm --onedir --windowed --name TFTeardopolis --icon "%~dp0ui\icon.ico" --collect-all rapidocr --hidden-import lector --hidden-import datos_juego --workpath build --specpath build --distpath dist tft_helper.py || (echo Fallo PyInstaller & pause & exit /b)
 set D=dist\TFTeardopolis
 xcopy /e /i /y ui "%D%\ui" >nul
 if not exist "%D%\data" mkdir "%D%\data"
